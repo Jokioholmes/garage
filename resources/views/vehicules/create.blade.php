@@ -1,86 +1,95 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="max-w-4xl mx-auto">
-    
-    <div class="flex items-center justify-between mb-8">
-        <a href="{{ route('vehicules.index') }}" class="flex items-center text-gray-400 hover:text-blue-600 transition-colors group">
-            <div class="w-10 h-10 bg-white shadow-sm rounded-xl flex items-center justify-center mr-3 group-hover:bg-blue-50">
+<div class="min-h-screen bg-[#F8FAFC] -mt-8 pt-8 pb-12">
+    <div class="max-w-5xl mx-auto px-4">
+        
+        <div class="flex items-center gap-4 mb-8">
+            <a href="{{ route('vehicules.index') }}" 
+               class="w-10 h-10 bg-white border border-slate-200 rounded-xl flex items-center justify-center text-slate-400 hover:text-blue-600 transition-all shadow-sm">
                 <i class="fas fa-chevron-left text-xs"></i>
+            </a>
+            <div>
+                <nav class="flex text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1">
+                    <a href="{{ route('vehicules.index') }}" class="hover:text-blue-600">Parc Automobile</a>
+                    <span class="mx-2 text-slate-300">/</span>
+                    <span class="text-slate-900">Nouvelle Unité</span>
+                </nav>
+                <h1 class="text-2xl font-black text-slate-900 tracking-tight">Ajouter un véhicule</h1>
             </div>
-            <span class="text-xs font-black uppercase tracking-widest">Retour au parc</span>
-        </a>
-        <div class="text-right">
-            <h1 class="text-2xl font-black text-gray-900 uppercase tracking-tighter">Nouveau Véhicule</h1>
-            <p class="text-xs font-bold text-blue-600 uppercase">Enregistrement d'une unité</p>
         </div>
-    </div>
 
-    <div class="bg-white rounded-[2.5rem] shadow-sm border border-gray-100 p-8 md:p-12">
-        <form action="{{ route('vehicules.store') }}" method="POST">
-            @csrf
+        <div class="bg-white rounded-[2.5rem] border border-slate-100 shadow-xl shadow-slate-200/50 overflow-hidden">
+            <form action="{{ route('vehicules.store') }}" method="POST" enctype="multipart/form-data" class="p-8 md:p-12">
+                @csrf
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                
-                <div class="space-y-2">
-                    <label class="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Plaque d'immatriculation</label>
-                    <input type="text" name="immatriculation" value="{{ old('immatriculation') }}" placeholder="ex: TG-1234-AB"
-                           class="w-full px-5 py-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500 font-bold text-gray-700">
-                    @error('immatriculation') <p class="text-red-500 text-[10px] font-bold mt-1">{{ $message }}</p> @enderror
-                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10">
+                    <div class="md:col-span-1">
+                        <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-4 ml-1">Photo du véhicule</label>
+                        <div class="relative group h-64 bg-slate-50 rounded-[2rem] border-2 border-dashed border-slate-200 flex flex-col items-center justify-center overflow-hidden transition-all hover:border-blue-400">
+                            <i class="fas fa-cloud-upload-alt text-3xl text-slate-300 group-hover:text-blue-500 transition-colors"></i>
+                            <p class="text-[10px] font-bold text-slate-400 mt-2 uppercase">Cliquez pour uploader</p>
+                            <input type="file" name="photo" class="absolute inset-0 opacity-0 cursor-pointer">
+                        </div>
+                    </div>
 
-                <div class="space-y-2">
-                    <label class="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Marque</label>
-                    <input type="text" name="marque" value="{{ old('marque') }}" placeholder="ex: Toyota"
-                           class="w-full px-5 py-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500 font-bold text-gray-700">
-                    @error('marque') <p class="text-red-500 text-[10px] font-bold mt-1">{{ $message }}</p> @enderror
-                </div>
-
-                <div class="space-y-2">
-                    <label class="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Modèle</label>
-                    <input type="text" name="modele" value="{{ old('modele') }}" placeholder="ex: Hilux"
-                           class="w-full px-5 py-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500 font-bold text-gray-700">
-                </div>
-
-                <div class="space-y-2">
-                    <label class="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Kilométrage initial</label>
-                    <div class="relative">
-                        <input type="number" name="kilometrage" value="{{ old('kilometrage', 0) }}" 
-                               class="w-full px-5 py-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500 font-bold text-gray-700">
-                        <span class="absolute right-5 top-1/2 -translate-y-1/2 text-[10px] font-black text-gray-400 uppercase">KM</span>
+                    <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-2">
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Immatriculation</label>
+                            <input type="text" name="immatriculation" placeholder="Ex: AA-123-BB" required
+                                   class="w-full bg-slate-50 border-none rounded-2xl py-4 px-5 font-bold text-slate-700 focus:ring-2 focus:ring-blue-500 uppercase">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Marque</label>
+                            <input type="text" name="marque" placeholder="Ex: Toyota" required
+                                   class="w-full bg-slate-50 border-none rounded-2xl py-4 px-5 font-bold text-slate-700 focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Modèle</label>
+                            <input type="text" name="modele" placeholder="Ex: Hilux" required
+                                   class="w-full bg-slate-50 border-none rounded-2xl py-4 px-5 font-bold text-slate-700 focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Kilométrage actuel</label>
+                            <input type="number" name="kilometrage" placeholder="0" required
+                                   class="w-full bg-slate-50 border-none rounded-2xl py-4 px-5 font-bold text-slate-700 focus:ring-2 focus:ring-blue-500">
+                        </div>
                     </div>
                 </div>
 
-                <div class="space-y-2">
-                    <label class="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Type d'énergie</label>
-                    <select name="energie" class="w-full px-5 py-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500 font-bold text-gray-700 appearance-none">
-                        <option value="essence">Essence</option>
-                        <option value="diesel">Diesel</option>
-                        <option value="électrique">Électrique</option>
-                        <option value="hybride">Hybride</option>
-                    </select>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10 border-t border-slate-50 pt-10">
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Énergie</label>
+                        <select name="energie" class="w-full bg-slate-50 border-none rounded-2xl py-4 px-5 font-bold text-slate-700 focus:ring-2 focus:ring-blue-500">
+                            <option value="diesel">Diesel</option>
+                            <option value="essence">Essence</option>
+                            <option value="electrique">Électrique</option>
+                            <option value="hybride">Hybride</option>
+                        </select>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Type de boîte</label>
+                        <select name="boite" class="w-full bg-slate-50 border-none rounded-2xl py-4 px-5 font-bold text-slate-700 focus:ring-2 focus:ring-blue-500">
+                            <option value="manuelle">Manuelle</option>
+                            <option value="automatique">Automatique</option>
+                        </select>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Année</label>
+                        <input type="number" name="annee" placeholder="2024"
+                               class="w-full bg-slate-50 border-none rounded-2xl py-4 px-5 font-bold text-slate-700 focus:ring-2 focus:ring-blue-500">
+                    </div>
                 </div>
 
-                <div class="space-y-2">
-                    <label class="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Transmission</label>
-                    <select name="boite" class="w-full px-5 py-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500 font-bold text-gray-700 appearance-none">
-                        <option value="manuelle">Manuelle</option>
-                        <option value="automatique">Automatique</option>
-                    </select>
+                <div class="flex items-center justify-end gap-6 border-t border-slate-50 pt-8">
+                    <a href="{{ route('vehicules.index') }}" class="text-sm font-bold text-slate-400 hover:text-slate-600 transition-colors uppercase tracking-widest">Annuler</a>
+                    <button type="submit" 
+                            class="px-12 py-4 bg-slate-900 text-white font-black rounded-2xl shadow-xl shadow-slate-200 hover:bg-blue-600 transition-all uppercase text-[10px] tracking-[0.2em]">
+                        Enregistrer le véhicule
+                    </button>
                 </div>
-            </div>
-
-            <div class="flex items-center justify-end gap-4 mt-12 pt-8 border-t border-gray-50">
-                <a href="{{ route('vehicules.index') }}" 
-                   class="px-8 py-4 bg-gray-50 text-gray-400 text-xs font-black uppercase tracking-widest rounded-2xl hover:bg-gray-100 transition-colors">
-                    Annuler
-                </a>
-                <button type="submit" 
-                        class="px-10 py-4 bg-blue-600 text-white text-xs font-black uppercase tracking-widest rounded-2xl hover:bg-gray-900 shadow-xl shadow-blue-100 transition-all hover:-translate-y-1">
-                    Ajouter au parc
-                </button>
-            </div>
-        </form>
+            </form>
+        </div>
     </div>
 </div>
 @endsection

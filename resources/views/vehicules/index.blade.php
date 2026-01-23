@@ -1,127 +1,123 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="max-w-7xl mx-auto">
-    <div class="flex flex-col md:flex-row md:items-center justify-between mb-10 gap-4">
-        <div>
-            <h1 class="text-4xl font-black text-gray-900 tracking-tight">Parc Automobile</h1>
-            <p class="text-gray-500 mt-1 font-medium">Gestion et suivi des {{ $vehicules->total() }} véhicules en inventaire.</p>
-        </div>
-        <a href="{{ route('vehicules.create') }}" 
-           class="inline-flex items-center justify-center px-6 py-3.5 bg-blue-600 text-white font-bold rounded-2xl shadow-lg shadow-blue-100 hover:bg-blue-700 hover:-translate-y-1 transition-all">
-            <i class="fas fa-plus-circle mr-2"></i> Nouveau Véhicule
-        </a>
-    </div>
-
-    <form action="{{ route('vehicules.index') }}" method="GET" class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-8 flex flex-wrap gap-4 items-center">
-        <div class="relative flex-1 min-w-[300px]">
-            <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-            <input type="text" name="search" value="{{ request('search') }}" 
-                   placeholder="Rechercher une plaque, une marque..." 
-                   class="w-full pl-11 pr-4 py-2.5 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-blue-500 transition-all font-medium text-sm">
-        </div>
+{{-- On enveloppe tout dans un conteneur avec un fond légèrement grisé pour faire ressortir les cartes --}}
+<div class="min-h-screen bg-[#F8FAFC] -mt-8 pt-8 pb-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        <div class="flex gap-2">
-            <button type="submit" class="px-6 py-2.5 bg-gray-900 text-white rounded-xl text-sm font-bold hover:bg-blue-600 transition-colors">
-                Filtrer
-            </button>
+        <div class="flex flex-col md:flex-row md:items-center justify-between mb-10 gap-6">
+            <div>
+                <h1 class="text-4xl font-black text-gray-900 tracking-tight">Parc Automobile</h1>
+                <p class="text-slate-500 mt-2 font-medium flex items-center">
+                    <span class="w-8 h-[2px] bg-blue-600 mr-3"></span>
+                    Gestion et suivi en temps réel des unités
+                </p>
+            </div>
+            <a href="{{ route('vehicules.create') }}" 
+               class="inline-flex items-center justify-center px-6 py-4 bg-blue-600 text-white font-bold rounded-2xl shadow-xl shadow-blue-200 hover:bg-blue-700 hover:-translate-y-1 transition-all duration-300">
+                <i class="fas fa-plus-circle mr-2"></i> Nouveau Véhicule
+            </a>
+        </div>
 
-            @if(request('search') || request('status'))
-                <a href="{{ route('vehicules.index') }}" class="px-4 py-2.5 bg-gray-100 text-gray-500 rounded-xl text-sm font-bold hover:bg-gray-200 transition-colors">
-                    Effacer
+        <form action="{{ route('vehicules.index') }}" method="GET" class="bg-white/80 backdrop-blur-md p-4 rounded-3xl border border-white shadow-xl shadow-slate-200/60 mb-10 flex flex-wrap gap-4 items-center">
+            <div class="relative flex-1 min-w-[300px]">
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input type="text" name="search" value="{{ request('search') }}" 
+                       placeholder="Rechercher une plaque ou marque..." 
+                       class="w-full pl-11 pr-4 py-3 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500 transition-all font-medium text-slate-600">
+            </div>
+            
+            <div class="flex gap-2 p-1 bg-slate-100 rounded-2xl">
+                <a href="{{ route('vehicules.index', ['search' => request('search')]) }}" 
+                   class="px-6 py-2 rounded-xl text-sm font-bold transition-all {{ !request('status') ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700' }}">
+                    Tous
                 </a>
-            @endif
-        </div>
+                
+                <a href="{{ route('vehicules.index', ['status' => 'reparation', 'search' => request('search')]) }}" 
+                   class="px-6 py-2 rounded-xl text-sm font-bold transition-all {{ request('status') === 'reparation' ? 'bg-amber-500 text-white shadow-md' : 'text-slate-500 hover:text-slate-700' }}">
+                    <i class="fas fa-tools mr-1 text-xs"></i> En réparation
+                </a>
+            </div>
+        </form>
 
-        <div class="flex gap-2 ml-auto">
-            <a href="{{ route('vehicules.index', ['search' => request('search')]) }}" 
-               class="px-4 py-2 rounded-lg text-sm font-bold transition-all {{ !request('status') ? 'bg-blue-50 text-blue-700' : 'text-gray-500 hover:bg-gray-50' }}">
-                Tous
-            </a>
-            
-            <a href="{{ route('vehicules.index', ['status' => 'reparation', 'search' => request('search')]) }}" 
-               class="px-4 py-2 rounded-lg text-sm font-bold transition-all {{ request('status') === 'reparation' ? 'bg-amber-50 text-amber-700' : 'text-gray-500 hover:bg-gray-50' }}">
-                En réparation
-            </a>
-            
-            <a href="{{ route('vehicules.index', ['status' => 'disponible', 'search' => request('search')]) }}" 
-               class="px-4 py-2 rounded-lg text-sm font-bold transition-all {{ request('status') === 'disponible' ? 'bg-green-50 text-green-700' : 'text-gray-500 hover:bg-gray-50' }}">
-                Disponibles
-            </a>
-        </div>
-    </form>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        @forelse($vehicules as $vehicule)
-            <div class="group bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-2xl hover:shadow-blue-100/50 transition-all duration-500 overflow-hidden">
-                <div class="relative h-52 overflow-hidden bg-gray-100">
-                    @if($vehicule->photo)
-                        <img src="{{ asset('storage/' . $vehicule->photo) }}" 
-                             alt="{{ $vehicule->marque }}" 
-                             class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
-                    @else
-                        <div class="w-full h-full flex items-center justify-center bg-gray-50 text-gray-200">
-                             <i class="fas fa-car text-6xl"></i>
-                        </div>
-                    @endif
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            @forelse($vehicules as $vehicule)
+                <div class="group bg-white rounded-[2.5rem] border border-slate-100 shadow-sm hover:shadow-2xl hover:shadow-blue-900/5 transition-all duration-500 overflow-hidden">
                     
-                    <div class="absolute top-4 left-4">
-                        <span class="px-3 py-1 bg-white/90 backdrop-blur-md text-gray-900 text-[10px] font-black uppercase rounded-lg shadow-sm">
-                            {{ $vehicule->energie ?? 'N/A' }}
-                        </span>
-                    </div>
-
-                    <div class="absolute bottom-4 left-4">
-                        <span class="px-3 py-1.5 bg-yellow-400 text-gray-900 font-mono font-bold text-sm rounded border-2 border-gray-900 shadow-lg">
-                            {{ $vehicule->immatriculation }}
-                        </span>
-                    </div>
-                </div>
-
-                <div class="p-6">
-                    <div class="flex justify-between items-start mb-4">
-                        <div>
-                            <h2 class="text-xl font-black text-gray-900 uppercase tracking-tighter">{{ $vehicule->marque }}</h2>
-                            <p class="text-gray-500 font-medium">{{ $vehicule->modele }}</p>
-                        </div>
-                        <div class="text-right">
-                            <span class="block text-xs font-bold text-gray-400 uppercase">Kilométrage</span>
-                            <span class="text-gray-900 font-bold">{{ number_format($vehicule->kilometrage, 0, ',', ' ') }} km</span>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center gap-2 pt-4 border-t border-gray-50">
-                        <a href="{{ route('vehicules.show', $vehicule) }}" 
-                           class="flex-1 inline-flex items-center justify-center px-4 py-2.5 bg-gray-900 text-white text-xs font-bold rounded-xl hover:bg-blue-600 transition-colors">
-                            <i class="fas fa-eye mr-2"></i> FICHE DÉTAILLÉE
-                        </a>
+                    <div class="relative h-56 bg-slate-200 overflow-hidden">
+                        @if($vehicule->photo)
+                            <img src="{{ asset('storage/' . $vehicule->photo) }}" 
+                                 class="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700">
+                        @else
+                            <div class="w-full h-full flex items-center justify-center bg-slate-100 text-slate-300">
+                                <i class="fas fa-car-side text-6xl"></i>
+                            </div>
+                        @endif
                         
-                        <div class="flex gap-1">
+                        <div class="absolute top-5 right-5">
+                            @if($vehicule->status === 'reparation')
+                                <span class="flex items-center gap-1.5 px-4 py-2 bg-amber-500/90 backdrop-blur-sm text-white text-[10px] font-black rounded-full shadow-lg">
+                                    <span class="w-1.5 h-1.5 bg-white rounded-full animate-pulse"></span>
+                                    MAINTENANCE
+                                </span>
+                            @else
+                                <span class="px-4 py-2 bg-emerald-500/90 backdrop-blur-sm text-white text-[10px] font-black rounded-full shadow-lg">
+                                    OPÉRATIONNEL
+                                </span>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="p-8">
+                        <div class="flex justify-between items-start mb-6">
+                            <div>
+                                <h2 class="text-2xl font-black text-slate-900 uppercase tracking-tighter leading-none">{{ $vehicule->marque }}</h2>
+                                <p class="text-slate-400 font-bold mt-1 uppercase text-xs tracking-widest">{{ $vehicule->modele }}</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-blue-600 font-mono font-black text-lg bg-blue-50 px-3 py-1 rounded-xl">
+                                    {{ $vehicule->immatriculation }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4 py-4 border-t border-slate-50">
+                            <div class="flex flex-col">
+                                <span class="text-[10px] font-black text-slate-300 uppercase">Kilométrage</span>
+                                <span class="font-bold text-slate-700">{{ number_format($vehicule->kilometrage, 0, ',', ' ') }} km</span>
+                            </div>
+                            <div class="flex flex-col text-right">
+                                <span class="text-[10px] font-black text-slate-300 uppercase">Énergie</span>
+                                <span class="font-bold text-slate-700 uppercase">{{ $vehicule->energie }}</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-3 mt-6">
+                            <a href="{{ route('vehicules.show', $vehicule) }}" 
+                               class="flex-1 bg-slate-900 text-white text-center py-4 rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-blue-600 transition-colors shadow-lg shadow-slate-200">
+                                Consulter Fiche
+                            </a>
                             <a href="{{ route('vehicules.edit', $vehicule) }}" 
-                               class="p-2.5 text-amber-500 hover:bg-amber-50 rounded-xl transition-colors" title="Modifier">
+                               class="w-14 h-14 flex items-center justify-center bg-slate-50 text-slate-400 rounded-2xl hover:text-amber-500 hover:bg-amber-50 transition-all border border-slate-100">
                                 <i class="fas fa-edit"></i>
                             </a>
-                            <form action="{{ route('vehicules.destroy', $vehicule) }}" method="POST" onsubmit="return confirm('Supprimer ce véhicule ?');">
-                                @csrf @method('DELETE')
-                                <button type="submit" class="p-2.5 text-red-500 hover:bg-red-50 rounded-xl transition-colors" title="Supprimer">
-                                    <i class="fas fa-trash-alt"></i>
-                                </button>
-                            </form>
                         </div>
                     </div>
                 </div>
-            </div>
-        @empty
-            <div class="col-span-full py-20 text-center bg-gray-50 rounded-3xl border-2 border-dashed border-gray-200">
-                <i class="fas fa-search text-5xl text-gray-200 mb-4"></i>
-                <h3 class="text-xl font-bold text-gray-900">Aucun véhicule trouvé</h3>
-                <p class="text-gray-500">Essayez d'élargir votre recherche ou vos filtres.</p>
-            </div>
-        @endforelse
-    </div>
+            @empty
+                <div class="col-span-full py-24 bg-white rounded-[3rem] border border-slate-100 text-center shadow-sm">
+                    <div class="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <i class="fas fa-search text-slate-200 text-3xl"></i>
+                    </div>
+                    <h3 class="text-xl font-black text-slate-900">Aucun véhicule trouvé</h3>
+                    <p class="text-slate-400 mt-2 font-medium">Réessayez avec d'autres critères de recherche.</p>
+                </div>
+            @endforelse
+        </div>
 
-    <div class="mt-12">
-        {{ $vehicules->appends(request()->query())->links() }}
+        <div class="mt-12">
+            {{ $vehicules->appends(request()->query())->links() }}
+        </div>
     </div>
 </div>
 @endsection

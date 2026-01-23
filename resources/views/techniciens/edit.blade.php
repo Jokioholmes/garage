@@ -1,91 +1,51 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="max-w-3xl mx-auto">
-    <nav class="flex mb-5 text-sm" aria-label="Breadcrumb">
-        <ol class="flex items-center space-x-2 text-gray-500">
-            <li><a href="{{ route('techniciens.index') }}" class="hover:text-amber-600 transition-colors">Équipe</a></li>
-            <li><i class="fas fa-chevron-right text-[10px]"></i></li>
-            <li class="text-gray-900 font-medium">Modifier l'expert</li>
-        </ol>
-    </nav>
-
-    <div class="bg-white rounded-3xl shadow-xl shadow-gray-200/50 border border-gray-100 overflow-hidden">
-        <div class="bg-amber-500 p-8 text-white">
-            <div class="flex items-center space-x-5">
-                <div class="h-20 w-20 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center text-3xl font-bold border border-white/30">
-                    {{ substr($technicien->prenom, 0, 1) }}{{ substr($technicien->nom, 0, 1) }}
-                </div>
+<div class="min-h-screen bg-[#F8FAFC] -mt-8 pt-8 pb-12">
+    <div class="max-w-6xl mx-auto px-4">
+        
+        <div class="flex justify-between items-center mb-10">
+            <div class="flex items-center gap-5">
+                <a href="{{ route('techniciens.index') }}" class="w-12 h-12 bg-white shadow-sm border border-slate-100 rounded-2xl flex items-center justify-center text-slate-400">
+                    <i class="fas fa-chevron-left text-xs"></i>
+                </a>
                 <div>
-                    <h1 class="text-2xl font-bold">{{ $technicien->prenom }} {{ $technicien->nom }}</h1>
-                    <p class="text-amber-100 italic">{{ $technicien->specialite ?? 'Spécialité non définie' }}</p>
+                    <h1 class="text-3xl font-black text-slate-900 uppercase tracking-tight">{{ $technicien->prenom }} {{ $technicien->nom }}</h1>
+                    <span class="text-[10px] font-black text-blue-600 uppercase tracking-widest">Expert en maintenance</span>
                 </div>
             </div>
         </div>
 
-        <form action="{{ route('techniciens.update', $technicien) }}" method="POST">
-            @csrf
-            @method('PUT')
-            
-            <div class="p-8 md:p-12 space-y-8">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <div class="space-y-2">
-                        <label for="prenom" class="block text-sm font-bold text-gray-700 tracking-wide uppercase">Prénom</label>
-                        <input type="text" id="prenom" name="prenom" value="{{ old('prenom', $technicien->prenom) }}" 
-                            class="w-full px-5 py-4 bg-gray-50 border-2 border-transparent rounded-2xl focus:bg-white focus:border-amber-500 focus:ring-0 transition-all @error('prenom') border-red-500 @enderror" required>
-                        @error('prenom') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-1 space-y-6">
+                <div class="bg-white p-8 rounded-[2.5rem] shadow-xl shadow-slate-200/50 border border-slate-100 text-center">
+                    <div class="w-24 h-24 bg-slate-900 text-white rounded-[2rem] flex items-center justify-center mx-auto mb-6 text-3xl shadow-2xl">
+                        {{ strtoupper(substr($technicien->prenom, 0, 1)) }}{{ strtoupper(substr($technicien->nom, 0, 1)) }}
                     </div>
-
-                    <div class="space-y-2">
-                        <label for="nom" class="block text-sm font-bold text-gray-700 tracking-wide uppercase">Nom</label>
-                        <input type="text" id="nom" name="nom" value="{{ old('nom', $technicien->nom) }}" 
-                            class="w-full px-5 py-4 bg-gray-50 border-2 border-transparent rounded-2xl focus:bg-white focus:border-amber-500 focus:ring-0 transition-all @error('nom') border-red-500 @enderror" required>
-                        @error('nom') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                    </div>
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Total Interventions</p>
+                    <div class="text-4xl font-black text-slate-900">{{ $technicien->reparations->count() }}</div>
                 </div>
+            </div>
 
-                <div class="space-y-4">
-                    <label class="block text-sm font-bold text-gray-700 tracking-wide uppercase">Mettre à jour la spécialité</label>
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        @php
-                            $specs = [
-                                'Mécanique générale' => 'fa-cog',
-                                'Électricité automobile' => 'fa-bolt',
-                                'Carrosserie' => 'fa-hammer',
-                                'Peinture' => 'fa-fill-drip',
-                                'Pneumatique' => 'fa-adjust',
-                                'Diagnostic électronique' => 'fa-laptop-code'
-                            ];
-                        @endphp
-
-                        @foreach($specs as $val => $icon)
-                        <label class="relative flex items-center p-4 border-2 border-gray-100 rounded-2xl cursor-pointer hover:border-amber-200 transition-all">
-                            <input type="radio" name="specialite" value="{{ $val }}" class="hidden peer" 
-                                {{ old('specialite', $technicien->specialite) == $val ? 'checked' : '' }}>
-                            
-                            <div class="peer-checked:text-amber-600 flex items-center space-x-3">
-                                <i class="fas {{ $icon }} text-gray-400 peer-checked:text-amber-500"></i>
-                                <span class="text-sm font-semibold text-gray-600 peer-checked:text-gray-900">{{ $val }}</span>
+            <div class="lg:col-span-2">
+                <div class="bg-white p-10 rounded-[2.5rem] shadow-xl shadow-slate-200/50 border border-slate-100 min-h-full">
+                    <h3 class="text-xl font-black text-slate-900 uppercase tracking-tighter mb-10">Dernières interventions</h3>
+                    
+                    <div class="space-y-6">
+                        @foreach($technicien->reparations->sortByDesc('date') as $reparation)
+                        <div class="flex items-center justify-between p-6 bg-slate-50 rounded-2xl border border-transparent hover:border-blue-100 hover:bg-white hover:shadow-lg transition-all">
+                            <div class="flex flex-col">
+                                <span class="text-[10px] font-black text-blue-600 uppercase tracking-widest mb-1">{{ $reparation->date->format('d/m/Y') }}</span>
+                                <span class="font-bold text-slate-900">{{ $reparation->objet_reparation }}</span>
+                                <span class="text-[10px] font-bold text-slate-400 mt-1">Véhicule : {{ $reparation->vehicule->immatriculation }}</span>
                             </div>
-                            
-                            <div class="absolute top-4 right-4 h-4 w-4 rounded-full border-2 border-gray-200 peer-checked:border-amber-500 peer-checked:bg-amber-500 flex items-center justify-center transition-all">
-                                <div class="h-1.5 w-1.5 rounded-full bg-white"></div>
-                            </div>
-                        </label>
+                            <i class="fas fa-chevron-right text-slate-200"></i>
+                        </div>
                         @endforeach
                     </div>
                 </div>
             </div>
-
-            <div class="px-8 py-6 bg-gray-50 flex items-center justify-between border-t border-gray-100">
-                <a href="{{ route('techniciens.index') }}" class="text-sm font-bold text-gray-400 hover:text-gray-600 transition-colors">
-                    <i class="fas fa-times mr-2"></i> Abandonner
-                </a>
-                <button type="submit" class="px-10 py-4 bg-amber-500 text-white font-bold rounded-2xl hover:bg-amber-600 hover:-translate-y-1 shadow-lg shadow-amber-200 transition-all active:scale-95">
-                    Enregistrer les modifications
-                </button>
-            </div>
-        </form>
+        </div>
     </div>
 </div>
 @endsection

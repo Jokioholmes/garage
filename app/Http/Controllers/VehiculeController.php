@@ -12,36 +12,28 @@ class VehiculeController extends Controller
 {
     public function index(Request $request)
     {
-        $search = $request->input('search');
-        $status = $request->input('status');
-
         $query = Vehicule::query();
 
-        // Filtre par recherche texte
-        if ($search) {
+        // Logique de recherche textuelle
+        if ($request->filled('search')) {
+            $search = $request->input('search');
             $query->where(function ($q) use ($search) {
                 $q->where('immatriculation', 'like', "%{$search}%")
-                    ->orWhere('marque', 'like', "%{$search}%");
+                    ->orWhere('marque', 'like', "%{$search}%")
+                    ->orWhere('modele', 'like', "%{$search}%");
             });
         }
 
-        // Filtre par statut (Basé sur la logique des interventions)
-        if ($status === 'reparation') {
-            // Un véhicule est en réparation s'il a une intervention non terminée (exemple)
-            $query->whereHas('reparations', function ($q) {
-                $q->whereNull('date_fin'); // Adapte selon tes colonnes
-            });
-        } elseif ($status === 'disponible') {
-            $query->whereDoesntHave('reparations', function ($q) {
-                $q->whereNull('date_fin');
-            });
+        // Filtre de statut (On ne gère que 'reparation' comme demandé)
+        if ($request->status === 'reparation') {
+            $query->where('status', 'reparation');
         }
 
+        // Pagination de 12 par page pour une belle grille
         $vehicules = $query->latest()->paginate(12);
+
         return view('vehicules.index', compact('vehicules'));
     }
-
-
     public function create()
     {
         return view('vehicules.create');
