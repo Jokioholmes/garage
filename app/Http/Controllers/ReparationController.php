@@ -23,11 +23,13 @@ class ReparationController extends Controller
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
                 $q->where('objet_reparation', 'like', "%{$search}%")
-                  ->orWhereHas('vehicule', fn($v) => $v->where('immatriculation', 'like', "%{$search}%"))
-                  ->orWhereHas('technicien', fn($t) => 
+                    ->orWhereHas('vehicule', fn($v) => $v->where('immatriculation', 'like', "%{$search}%"))
+                    ->orWhereHas(
+                        'technicien',
+                        fn($t) =>
                         $t->where('nom', 'like', "%{$search}%")
-                          ->orWhere('prenom', 'like', "%{$search}%")
-                  );
+                            ->orWhere('prenom', 'like', "%{$search}%")
+                    );
             });
         }
 
@@ -66,7 +68,6 @@ class ReparationController extends Controller
             return redirect()
                 ->route('reparations.index')
                 ->with('success', "L'intervention sur {$reparation->vehicule->immatriculation} a été initialisée.");
-
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->withErrors("Erreur lors de l'enregistrement : " . $e->getMessage())->withInput();
@@ -84,5 +85,30 @@ class ReparationController extends Controller
         return redirect()
             ->route('vehicules.show', $reparation->vehicule_id)
             ->with('success', "Véhicule remis en service avec succès.");
+    } // Dans ReparationController.php
+
+    public function edit(Reparation $reparation)
+    {
+        $vehicules = Vehicule::all();
+        $techniciens = Technicien::all();
+        return view('reparations.edit', compact('reparation', 'vehicules', 'techniciens'));
+    }
+
+    public function update(Request $request, Reparation $reparation)
+    {
+        $validated = $request->validate([
+            'vehicule_id' => 'required|exists:vehicules,id',
+            'date' => 'required|date',
+            'objet_reparation' => 'required|string',
+        ]);
+
+        $reparation->update($validated);
+        return redirect()->route('reparations.index')->with('success', 'Intervention mise à jour.');
+    }
+
+    public function destroy(Reparation $reparation)
+    {
+        $reparation->delete();
+        return redirect()->route('reparations.index')->with('success', 'Intervention supprimée.');
     }
 }

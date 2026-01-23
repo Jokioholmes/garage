@@ -4,6 +4,7 @@
 <div class="min-h-screen bg-[#F8FAFC] -mt-8 pt-8 pb-12">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
+        {{-- Header --}}
         <div class="flex flex-col md:flex-row md:items-center justify-between mb-10 gap-6">
             <div>
                 <h1 class="text-4xl font-black text-gray-900 tracking-tight uppercase">Parc Automobile</h1>
@@ -18,6 +19,7 @@
             </a>
         </div>
 
+        {{-- Filtres --}}
         <form action="{{ route('vehicules.index') }}" method="GET" class="bg-white p-4 rounded-[2rem] border border-slate-100 shadow-xl shadow-slate-200/50 mb-10 flex flex-wrap gap-4 items-center">
             <div class="relative flex-1 min-w-[300px]">
                 <i class="fas fa-search absolute left-5 top-1/2 -translate-y-1/2 text-slate-300"></i>
@@ -38,12 +40,13 @@
             </div>
         </form>
 
+        {{-- Grille des Véhicules --}}
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             @forelse($vehicules as $vehicule)
-                <div class="group bg-white rounded-[2.5rem] border border-slate-100 shadow-sm hover:shadow-2xl hover:shadow-blue-900/5 transition-all duration-500">
+                <div class="group bg-white rounded-[2.5rem] border border-slate-100 shadow-sm hover:shadow-2xl hover:shadow-blue-900/5 transition-all duration-500 overflow-hidden">
                     
-                    <div class="relative h-48 bg-slate-900 rounded-t-[2.5rem] flex items-center justify-center overflow-hidden">
-                        {{-- Motif de fond subtil --}}
+                    {{-- Badge Status & Image Icon --}}
+                    <div class="relative h-48 bg-slate-900 flex items-center justify-center overflow-hidden">
                         <div class="absolute inset-0 opacity-10 flex items-center justify-center pointer-events-none">
                             <i class="fas {{ $vehicule->type_vehicule ?? 'fa-car' }} text-[12rem] rotate-12"></i>
                         </div>
@@ -88,15 +91,34 @@
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-3 mt-8">
+                        {{-- BOUTONS D'ACTION --}}
+                        <div class="flex items-center gap-2 mt-8">
+                            {{-- Bouton Détails (Principal) --}}
                             <a href="{{ route('vehicules.show', $vehicule->id) }}" 
                                class="flex-1 bg-slate-900 text-white text-center py-4 rounded-2xl font-black text-[10px] uppercase tracking-[0.2em] hover:bg-blue-600 transition-all shadow-lg shadow-slate-200">
-                                Détails Unité
+                                <i class="fas fa-eye mr-2"></i> Détails
                             </a>
+
+                            {{-- Bouton Modifier --}}
                             <a href="{{ route('vehicules.edit', $vehicule->id) }}" 
-                               class="w-14 h-14 flex items-center justify-center bg-slate-50 text-slate-400 rounded-2xl hover:text-amber-500 hover:bg-amber-50 transition-all border border-slate-100">
-                                <i class="fas fa-sliders-h text-sm"></i>
+                               class="w-14 h-14 flex items-center justify-center bg-white text-slate-400 rounded-2xl hover:text-amber-500 hover:bg-amber-50 transition-all border border-slate-100 shadow-sm"
+                               title="Modifier">
+                                <i class="fas fa-pen-nib text-sm"></i>
                             </a>
+
+                            {{-- Bouton Supprimer --}}
+                            <form action="{{ route('vehicules.destroy', $vehicule->id) }}" 
+                                  method="POST" 
+                                  class="inline" 
+                                  onsubmit="return confirm('Confirmer la suppression définitive de ce véhicule ?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" 
+                                        class="w-14 h-14 flex items-center justify-center bg-white text-slate-400 rounded-2xl hover:text-red-500 hover:bg-red-50 transition-all border border-slate-100 shadow-sm"
+                                        title="Supprimer">
+                                    <i class="fas fa-trash-alt text-sm"></i>
+                                </button>
+                            </form>
                         </div>
                     </div>
                 </div>

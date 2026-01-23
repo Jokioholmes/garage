@@ -20,8 +20,8 @@ class VehiculeController extends Controller
                 $search = $request->input('search');
                 $q->where(function ($inner) use ($search) {
                     $inner->where('immatriculation', 'like', "%{$search}%")
-                          ->orWhere('marque', 'like', "%{$search}%")
-                          ->orWhere('modele', 'like', "%{$search}%");
+                        ->orWhere('marque', 'like', "%{$search}%")
+                        ->orWhere('modele', 'like', "%{$search}%");
                 });
             })
             // Filtre par statut (uniquement 'reparation' ou tout)
@@ -87,11 +87,7 @@ class VehiculeController extends Controller
      */
     public function destroy(Vehicule $vehicule)
     {
-        // Utilisation d'une transaction car la suppression peut impacter 
-        // l'intégrité des données liées (réparations, archives)
-        DB::transaction(fn() => $vehicule->delete());
-
-        return redirect()->route('vehicules.index')
-            ->with('success', 'L\'unité a été retirée de l\'inventaire actif.');
+        $vehicule->delete();
+        return redirect()->route('vehicules.index')->with('success', 'Véhicule supprimé.');
     }
 }
