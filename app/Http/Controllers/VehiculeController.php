@@ -12,21 +12,36 @@ class VehiculeController extends Controller
 {
     public function index(Request $request)
     {
-        $search = $request->get('search');
+        $search = $request->input('search');
+        $status = $request->input('status');
 
-        $vehicules = Vehicule::query()
-            ->when($search, function($query) use ($search) {
-                return $query->where('immatriculation', 'LIKE', "%{$search}%")
-                             ->orWhere('marque', 'LIKE', "%{$search}%")
-                             ->orWhere('modele', 'LIKE', "%{$search}%");
-            })
-            ->latest()
-            ->paginate(9);
+        $query = Vehicule::query();
 
+        // Filtre par recherche texte
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('immatriculation', 'like', "%{$search}%")
+                    ->orWhere('marque', 'like', "%{$search}%");
+            });
+        }
+
+        // Filtre par statut (Basé sur la logique des interventions)
+        if ($status === 'reparation') {
+            // Un véhicule est en réparation s'il a une intervention non terminée (exemple)
+            $query->whereHas('reparations', function ($q) {
+                $q->whereNull('date_fin'); // Adapte selon tes colonnes
+            });
+        } elseif ($status === 'disponible') {
+            $query->whereDoesntHave('reparations', function ($q) {
+                $q->whereNull('date_fin');
+            });
+        }
+
+        $vehicules = $query->latest()->paginate(12);
         return view('vehicules.index', compact('vehicules'));
     }
 
-    
+
     public function create()
     {
         return view('vehicules.create');
@@ -46,11 +61,11 @@ class VehiculeController extends Controller
             ->with('success', "Le véhicule {$request->immatriculation} a été ajouté avec succès.");
     }
 
-   
+
     public function show(Vehicule $vehicule)
     {
         // Eager loading des réparations et des techniciens pour la performance
-        $vehicule->load(['reparations' => function($query) {
+        $vehicule->load(['reparations' => function ($query) {
             $query->latest('date');
         }, 'reparations.technicien']);
 
@@ -86,7 +101,7 @@ class VehiculeController extends Controller
             if ($vehicule->photo) {
                 Storage::disk('public')->delete($vehicule->photo);
             }
-            
+
             // La suppression des réparations liées est gérée par 
             // le "ON DELETE CASCADE" défini la migration
             $vehicule->delete();

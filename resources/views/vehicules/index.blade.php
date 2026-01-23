@@ -13,26 +13,57 @@
         </a>
     </div>
 
-    <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-8 flex flex-wrap gap-4 items-center">
+    <form action="{{ route('vehicules.index') }}" method="GET" class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-8 flex flex-wrap gap-4 items-center">
         <div class="relative flex-1 min-w-[300px]">
             <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-            <input type="text" placeholder="Rechercher une plaque, une marque..." 
-                   class="w-full pl-11 pr-4 py-2.5 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-blue-500 transition-all">
+            <input type="text" name="search" value="{{ request('search') }}" 
+                   placeholder="Rechercher une plaque, une marque..." 
+                   class="w-full pl-11 pr-4 py-2.5 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-blue-500 transition-all font-medium text-sm">
         </div>
+        
         <div class="flex gap-2">
-            <span class="px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm font-bold">Tous</span>
-            <span class="px-4 py-2 hover:bg-gray-50 text-gray-500 rounded-lg text-sm font-bold cursor-pointer transition-colors">En réparation</span>
-            <span class="px-4 py-2 hover:bg-gray-50 text-gray-500 rounded-lg text-sm font-bold cursor-pointer transition-colors">Disponibles</span>
+            <button type="submit" class="px-6 py-2.5 bg-gray-900 text-white rounded-xl text-sm font-bold hover:bg-blue-600 transition-colors">
+                Filtrer
+            </button>
+
+            @if(request('search') || request('status'))
+                <a href="{{ route('vehicules.index') }}" class="px-4 py-2.5 bg-gray-100 text-gray-500 rounded-xl text-sm font-bold hover:bg-gray-200 transition-colors">
+                    Effacer
+                </a>
+            @endif
         </div>
-    </div>
+
+        <div class="flex gap-2 ml-auto">
+            <a href="{{ route('vehicules.index', ['search' => request('search')]) }}" 
+               class="px-4 py-2 rounded-lg text-sm font-bold transition-all {{ !request('status') ? 'bg-blue-50 text-blue-700' : 'text-gray-500 hover:bg-gray-50' }}">
+                Tous
+            </a>
+            
+            <a href="{{ route('vehicules.index', ['status' => 'reparation', 'search' => request('search')]) }}" 
+               class="px-4 py-2 rounded-lg text-sm font-bold transition-all {{ request('status') === 'reparation' ? 'bg-amber-50 text-amber-700' : 'text-gray-500 hover:bg-gray-50' }}">
+                En réparation
+            </a>
+            
+            <a href="{{ route('vehicules.index', ['status' => 'disponible', 'search' => request('search')]) }}" 
+               class="px-4 py-2 rounded-lg text-sm font-bold transition-all {{ request('status') === 'disponible' ? 'bg-green-50 text-green-700' : 'text-gray-500 hover:bg-gray-50' }}">
+                Disponibles
+            </a>
+        </div>
+    </form>
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         @forelse($vehicules as $vehicule)
             <div class="group bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-2xl hover:shadow-blue-100/50 transition-all duration-500 overflow-hidden">
-                <div class="relative h-52 overflow-hidden">
-                    <img src="{{ $vehicule->photo ? asset('storage/' . $vehicule->photo) : 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&q=80&w=600' }}" 
-                         alt="{{ $vehicule->marque }}" 
-                         class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+                <div class="relative h-52 overflow-hidden bg-gray-100">
+                    @if($vehicule->photo)
+                        <img src="{{ asset('storage/' . $vehicule->photo) }}" 
+                             alt="{{ $vehicule->marque }}" 
+                             class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+                    @else
+                        <div class="w-full h-full flex items-center justify-center bg-gray-50 text-gray-200">
+                             <i class="fas fa-car text-6xl"></i>
+                        </div>
+                    @endif
                     
                     <div class="absolute top-4 left-4">
                         <span class="px-3 py-1 bg-white/90 backdrop-blur-md text-gray-900 text-[10px] font-black uppercase rounded-lg shadow-sm">
@@ -51,7 +82,7 @@
                     <div class="flex justify-between items-start mb-4">
                         <div>
                             <h2 class="text-xl font-black text-gray-900 uppercase tracking-tighter">{{ $vehicule->marque }}</h2>
-                            <p class="text-gray-500 font-medium">{{ $vehicule->modele }} • {{ $vehicule->annee }}</p>
+                            <p class="text-gray-500 font-medium">{{ $vehicule->modele }}</p>
                         </div>
                         <div class="text-right">
                             <span class="block text-xs font-bold text-gray-400 uppercase">Kilométrage</span>
@@ -82,15 +113,15 @@
             </div>
         @empty
             <div class="col-span-full py-20 text-center bg-gray-50 rounded-3xl border-2 border-dashed border-gray-200">
-                <i class="fas fa-car-side text-5xl text-gray-200 mb-4"></i>
-                <h3 class="text-xl font-bold text-gray-900">Le garage est vide</h3>
-                <p class="text-gray-500">Commencez par enregistrer votre premier véhicule.</p>
+                <i class="fas fa-search text-5xl text-gray-200 mb-4"></i>
+                <h3 class="text-xl font-bold text-gray-900">Aucun véhicule trouvé</h3>
+                <p class="text-gray-500">Essayez d'élargir votre recherche ou vos filtres.</p>
             </div>
         @endforelse
     </div>
 
     <div class="mt-12">
-        {{ $vehicules->links() }}
+        {{ $vehicules->appends(request()->query())->links() }}
     </div>
 </div>
 @endsection
