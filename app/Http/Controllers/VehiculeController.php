@@ -5,61 +5,63 @@ namespace App\Http\Controllers;
 use App\Models\Vehicule;
 use App\Http\Requests\VehiculeRequest;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 
 class VehiculeController extends Controller
 {
+    /**
+     * Liste globale du parc avec filtres dynamiques
+     */
     public function index(Request $request)
     {
-        $query = Vehicule::query();
-
-        // Logique de recherche textuelle
-        if ($request->filled('search')) {
-            $search = $request->input('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('immatriculation', 'like', "%{$search}%")
-                    ->orWhere('marque', 'like', "%{$search}%")
-                    ->orWhere('modele', 'like', "%{$search}%");
-            });
-        }
-
-        // Filtre de statut (On ne gère que 'reparation' comme demandé)
-        if ($request->status === 'reparation') {
-            $query->where('status', 'reparation');
-        }
-
-        // Pagination de 12 par page pour une belle grille
-        $vehicules = $query->latest()->paginate(12);
+        $vehicules = Vehicule::query()
+            // Recherche textuelle
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $search = $request->input('search');
+                $q->where(function ($inner) use ($search) {
+                    $inner->where('immatriculation', 'like', "%{$search}%")
+                          ->orWhere('marque', 'like', "%{$search}%")
+                          ->orWhere('modele', 'like', "%{$search}%");
+                });
+            })
+            // Filtre par statut (uniquement 'reparation' ou tout)
+            ->when($request->status === 'reparation', fn($q) => $q->where('status', 'reparation'))
+            // Eager loading des compteurs pour l'UI
+            ->withCount('reparations')
+            ->latest()
+            ->paginate(12)
+            ->withQueryString();
 
         return view('vehicules.index', compact('vehicules'));
     }
+
     public function create()
     {
         return view('vehicules.create');
     }
 
+    /**
+     * Enregistrement d'une nouvelle unité technique
+     */
     public function store(VehiculeRequest $request)
     {
-        $data = $request->validated();
-
-        if ($request->hasFile('photo')) {
-            $data['photo'] = $request->file('photo')->store('vehicules', 'public');
-        }
-
-        Vehicule::create($data);
+        // On récupère uniquement les données validées (plus sûr que $request->all())
+        $vehicule = Vehicule::create($request->validated());
 
         return redirect()->route('vehicules.index')
-            ->with('success', "Le véhicule {$request->immatriculation} a été ajouté avec succès.");
+            ->with('success', "Le véhicule {$vehicule->immatriculation} a été intégré au parc.");
     }
 
-
+    /**
+     * Vue détaillée : Dossier Technique Complet
+     */
     public function show(Vehicule $vehicule)
     {
-        // Eager loading des réparations et des techniciens pour la performance
-        $vehicule->load(['reparations' => function ($query) {
-            $query->latest('date');
-        }, 'reparations.technicien']);
+        // Chargement groupé pour éviter les requêtes en boucle dans la vue
+        $vehicule->load([
+            'reparations' => fn($q) => $q->latest('date'),
+            'reparations.technicien'
+        ]);
 
         return view('vehicules.show', compact('vehicule'));
     }
@@ -68,38 +70,28 @@ class VehiculeController extends Controller
     {
         return view('vehicules.edit', compact('vehicule'));
     }
+
+    /**
+     * Mise à jour de la fiche technique
+     */
     public function update(VehiculeRequest $request, Vehicule $vehicule)
     {
-        $data = $request->validated();
-
-        if ($request->hasFile('photo')) {
-            // Supprimer l'ancienne photo si elle existe
-            if ($vehicule->photo) {
-                Storage::disk('public')->delete($vehicule->photo);
-            }
-            $data['photo'] = $request->file('photo')->store('vehicules', 'public');
-        }
-
-        $vehicule->update($data);
+        $vehicule->update($request->validated());
 
         return redirect()->route('vehicules.show', $vehicule)
-            ->with('success', 'La fiche du véhicule a été mise à jour.');
+            ->with('success', 'Fiche technique mise à jour avec succès.');
     }
 
+    /**
+     * Retrait définitif du parc
+     */
     public function destroy(Vehicule $vehicule)
     {
-        DB::transaction(function () use ($vehicule) {
-            // Supprimer le fichier image physiquement
-            if ($vehicule->photo) {
-                Storage::disk('public')->delete($vehicule->photo);
-            }
-
-            // La suppression des réparations liées est gérée par 
-            // le "ON DELETE CASCADE" défini la migration
-            $vehicule->delete();
-        });
+        // Utilisation d'une transaction car la suppression peut impacter 
+        // l'intégrité des données liées (réparations, archives)
+        DB::transaction(fn() => $vehicule->delete());
 
         return redirect()->route('vehicules.index')
-            ->with('success', 'Véhicule retiré du parc avec succès.');
+            ->with('success', 'L\'unité a été retirée de l\'inventaire actif.');
     }
 }

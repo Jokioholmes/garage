@@ -4,50 +4,85 @@ namespace App\Http\Controllers;
 
 use App\Models\Reparation;
 use App\Models\Vehicule;
+use App\Models\Technicien;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ReparationController extends Controller
 {
+    /**
+     * Liste des interventions avec moteur de recherche multicritère
+     */
     public function index(Request $request)
     {
-        // On charge les relations pour éviter les erreurs et optimiser SQL
+        // Eager loading pour éviter le problème N+1 (performance SQL)
         $query = Reparation::with(['vehicule', 'technicien']);
 
+        // Recherche intelligente
         if ($request->filled('search')) {
             $search = $request->input('search');
-
             $query->where(function ($q) use ($search) {
                 $q->where('objet_reparation', 'like', "%{$search}%")
-                    // Chercher via la plaque du véhicule lié
-                    ->orWhereHas('vehicule', function ($v) use ($search) {
-                        $v->where('immatriculation', 'like', "%{$search}%");
-                    })
-                    // Chercher via le nom du technicien lié
-                    ->orWhereHas('technicien', function ($t) use ($search) {
+                  ->orWhereHas('vehicule', fn($v) => $v->where('immatriculation', 'like', "%{$search}%"))
+                  ->orWhereHas('technicien', fn($t) => 
                         $t->where('nom', 'like', "%{$search}%")
-                            ->orWhere('prenom', 'like', "%{$search}%");
-                    });
+                          ->orWhere('prenom', 'like', "%{$search}%")
+                  );
             });
         }
 
-        $reparations = $query->latest()->paginate(15);
+        $reparations = $query->latest('date')->paginate(15)->withQueryString();
+
         return view('reparations.index', compact('reparations'));
     }
 
+    /**
+     * Création d'une nouvelle intervention
+     */
     public function store(Request $request)
     {
+        // Validation stricte
         $validated = $request->validate([
-            'vehicule_id' => 'required|exists:vehicules,id',
-            'date' => 'required|date',
-            'objet_reparation' => 'required|string',
+            'vehicule_id'      => 'required|exists:vehicules,id',
+            'technicien_id'    => 'nullable|exists:techniciens,id',
+            'date'             => 'required|date',
+            'objet_reparation' => 'required|string|max:255',
+            'description'      => 'nullable|string',
+            'cout'             => 'nullable|numeric|min:0',
         ]);
 
-        $reparation = Reparation::create($request->all());
+        // Utilisation d'une transaction pour garantir l'intégrité des données
+        try {
+            DB::beginTransaction();
 
-        // AUTOMATISATION : Quand on crée une réparation, le véhicule change de statut
-        $vehicule = Vehicule::find($request->vehicule_id);
-        $vehicule->update(['status' => 'reparation']);
+            // 1. Création de la réparation
+            $reparation = Reparation::create($validated);
 
-        return redirect()->route('reparations.index')->with('success', 'Intervention enregistrée et véhicule marqué "En réparation".');
+            // 2. Mise à jour automatique du statut du véhicule
+            $reparation->vehicule->update(['status' => 'reparation']);
+
+            DB::commit();
+
+            return redirect()
+                ->route('reparations.index')
+                ->with('success', "L'intervention sur {$reparation->vehicule->immatriculation} a été initialisée.");
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->withErrors("Erreur lors de l'enregistrement : " . $e->getMessage())->withInput();
+        }
+    }
+
+    /**
+     * Finalisation d'une intervention (Remise en service)
+     */
+    public function complete(Reparation $reparation)
+    {
+        // Logique métier : Une fois réparé, le véhicule redevient disponible
+        $reparation->vehicule->update(['status' => 'disponible']);
+
+        return redirect()
+            ->route('vehicules.show', $reparation->vehicule_id)
+            ->with('success', "Véhicule remis en service avec succès.");
     }
 }

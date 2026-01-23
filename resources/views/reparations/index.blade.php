@@ -1,7 +1,6 @@
 @extends('layouts.app')
 
 @section('content')
-{{-- Fond de page Premium pour faire ressortir les éléments --}}
 <div class="min-h-screen bg-[#F8FAFC] -mt-8 pt-8 pb-12">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
@@ -63,7 +62,7 @@
                         @forelse($reparations as $reparation)
                         <tr class="hover:bg-blue-50/30 transition-all group">
                             <td class="px-8 py-6">
-                                <div class="text-sm font-black text-slate-900">{{ $reparation->date->translatedFormat('d M Y') }}</div>
+                                <div class="text-sm font-black text-slate-900">{{ is_string($reparation->date) ? date('d M Y', strtotime($reparation->date)) : $reparation->date->translatedFormat('d M Y') }}</div>
                                 @if($reparation->duree_main_oeuvre)
                                     <div class="inline-flex items-center mt-2 px-2.5 py-1 rounded-lg text-[10px] font-black bg-blue-50 text-blue-600 uppercase tracking-tighter border border-blue-100">
                                         <i class="far fa-clock mr-1.5"></i>
@@ -75,10 +74,10 @@
                             <td class="px-8 py-6">
                                 <div class="flex flex-col">
                                     <span class="text-sm font-black text-blue-600 bg-blue-50 px-3 py-1 rounded-xl w-fit mb-2 border border-blue-100 uppercase tracking-tight">
-                                        {{ $reparation->vehicule->immatriculation }} 
+                                        {{ $reparation->vehicule->immatriculation ?? 'N/A' }} 
                                     </span>
                                     <span class="text-[11px] text-slate-400 font-bold uppercase tracking-widest">
-                                        {{ $reparation->vehicule->marque }} {{ $reparation->vehicule->modele }}
+                                        {{ $reparation->vehicule->marque ?? '' }} {{ $reparation->vehicule->modele ?? '' }}
                                     </span>
                                 </div>
                             </td>
@@ -91,7 +90,7 @@
                                         </div>
                                         <div>
                                             <div class="text-sm font-black text-slate-800">{{ $reparation->technicien->prenom }} {{ $reparation->technicien->nom }} </div>
-                                            <div class="text-[10px] text-blue-500 uppercase font-black tracking-widest">{{ $reparation->technicien->specialite ?? 'Expert Technique' }}</div>
+                                            <div class="text-[10px] text-blue-500 uppercase font-black tracking-widest">Expert Technique</div>
                                         </div>
                                     </div>
                                 @else
@@ -106,17 +105,19 @@
                             </td>
 
                             <td class="px-8 py-6 text-right">
-                                <div class="flex justify-end items-center gap-2 opacity-0 group-hover:opacity-100 transition-all translate-x-4 group-hover:translate-x-0">
-                                    <a href="{{ route('reparations.edit', $reparation) }}" 
-                                       class="w-10 h-10 flex items-center justify-center bg-slate-50 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-all border border-slate-100"
-                                       title="Modifier l'acte">
+                                <div class="flex justify-end items-center gap-2 lg:opacity-0 lg:group-hover:opacity-100 transition-all lg:translate-x-4 lg:group-hover:translate-x-0">
+                                    <a href="{{ route('reparations.edit', $reparation->id) }}" 
+                                       class="w-10 h-10 flex items-center justify-center bg-white text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-all border border-slate-100 shadow-sm"
+                                       title="Modifier">
                                         <i class="fas fa-edit text-xs"></i>
                                     </a>
-                                    <form action="{{ route('reparations.destroy', $reparation) }}" method="POST" class="inline">
-                                        @csrf @method('DELETE')
+                                    
+                                    <form action="{{ route('reparations.destroy', $reparation->id) }}" method="POST" class="inline">
+                                        @csrf 
+                                        @method('DELETE')
                                         <button type="submit" 
-                                                onclick="return confirm('Confirmer la suppression ?');"
-                                                class="w-10 h-10 flex items-center justify-center bg-slate-50 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all border border-slate-100"
+                                                onclick="return confirm('Supprimer définitivement cette intervention ?');"
+                                                class="w-10 h-10 flex items-center justify-center bg-white text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all border border-slate-100 shadow-sm"
                                                 title="Supprimer">
                                             <i class="fas fa-trash-alt text-xs"></i>
                                         </button>
@@ -141,7 +142,6 @@
                 </table>
             </div>
             
-            {{-- Pagination stylisée --}}
             @if($reparations->hasPages())
             <div class="px-8 py-6 bg-slate-50/50 border-t border-slate-100">
                 {{ $reparations->appends(request()->query())->links() }}

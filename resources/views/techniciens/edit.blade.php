@@ -4,44 +4,89 @@
 <div class="min-h-screen bg-[#F8FAFC] -mt-8 pt-8 pb-12">
     <div class="max-w-6xl mx-auto px-4">
         
-        <div class="flex justify-between items-center mb-10">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-6">
             <div class="flex items-center gap-5">
-                <a href="{{ route('techniciens.index') }}" class="w-12 h-12 bg-white shadow-sm border border-slate-100 rounded-2xl flex items-center justify-center text-slate-400">
+                <a href="{{ route('techniciens.index') }}" 
+                   class="w-12 h-12 bg-white shadow-sm border border-slate-100 rounded-2xl flex items-center justify-center text-slate-400 hover:text-blue-600 transition-all">
                     <i class="fas fa-chevron-left text-xs"></i>
                 </a>
                 <div>
-                    <h1 class="text-3xl font-black text-slate-900 uppercase tracking-tight">{{ $technicien->prenom }} {{ $technicien->nom }}</h1>
+                    <h1 class="text-3xl font-black text-slate-900 uppercase tracking-tight">
+                        {{ $technicien->prenom }} {{ $technicien->nom }}
+                    </h1>
                     <span class="text-[10px] font-black text-blue-600 uppercase tracking-widest">Expert en maintenance</span>
                 </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <a href="{{ route('techniciens.edit', $technicien->id) }}" 
+                   class="px-6 py-3 bg-white border border-slate-200 text-amber-500 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-amber-50 transition-all shadow-sm">
+                    <i class="fas fa-pen mr-2"></i> Modifier le profil
+                </a>
+                
+                <form action="{{ route('techniciens.destroy', $technicien->id) }}" method="POST" onsubmit="return confirm('Supprimer ce technicien ?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="px-6 py-3 bg-white border border-slate-200 text-red-500 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-red-50 transition-all shadow-sm">
+                        <i class="fas fa-trash mr-2"></i> Supprimer
+                    </button>
+                </form>
             </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div class="lg:col-span-1 space-y-6">
                 <div class="bg-white p-8 rounded-[2.5rem] shadow-xl shadow-slate-200/50 border border-slate-100 text-center">
-                    <div class="w-24 h-24 bg-slate-900 text-white rounded-[2rem] flex items-center justify-center mx-auto mb-6 text-3xl shadow-2xl">
+                    <div class="w-24 h-24 bg-slate-900 text-white rounded-[2rem] flex items-center justify-center mx-auto mb-6 text-3xl shadow-2xl font-black">
                         {{ strtoupper(substr($technicien->prenom, 0, 1)) }}{{ strtoupper(substr($technicien->nom, 0, 1)) }}
                     </div>
                     <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Total Interventions</p>
-                    <div class="text-4xl font-black text-slate-900">{{ $technicien->reparations->count() }}</div>
+                    <div class="text-4xl font-black text-slate-900">
+                        {{ $technicien->reparations ? $technicien->reparations->count() : 0 }}
+                    </div>
+                </div>
+
+                {{-- Card info supplémentaire (Optionnel) --}}
+                <div class="bg-blue-600 p-8 rounded-[2.5rem] text-white shadow-xl shadow-blue-200">
+                    <i class="fas fa-shield-alt text-2xl mb-4 opacity-50"></i>
+                    <h4 class="font-black uppercase tracking-widest text-[10px] mb-2 text-blue-200">Statut Équipe</h4>
+                    <p class="text-sm font-bold">Technicien actif certifié pour les interventions lourdes.</p>
                 </div>
             </div>
 
             <div class="lg:col-span-2">
                 <div class="bg-white p-10 rounded-[2.5rem] shadow-xl shadow-slate-200/50 border border-slate-100 min-h-full">
-                    <h3 class="text-xl font-black text-slate-900 uppercase tracking-tighter mb-10">Dernières interventions</h3>
+                    <h3 class="text-xl font-black text-slate-900 uppercase tracking-tighter mb-10 flex items-center gap-3">
+                        <span class="w-8 h-1 bg-blue-600 rounded-full"></span>
+                        Dernières interventions
+                    </h3>
                     
                     <div class="space-y-6">
-                        @foreach($technicien->reparations->sortByDesc('date') as $reparation)
-                        <div class="flex items-center justify-between p-6 bg-slate-50 rounded-2xl border border-transparent hover:border-blue-100 hover:bg-white hover:shadow-lg transition-all">
+                        @php
+                            $reparations = $technicien->reparations ? $technicien->reparations->sortByDesc('date') : collect();
+                        @endphp
+
+                        @forelse($reparations as $reparation)
+                        <div class="flex items-center justify-between p-6 bg-slate-50 rounded-2xl border border-transparent hover:border-blue-100 hover:bg-white hover:shadow-lg transition-all group">
                             <div class="flex flex-col">
-                                <span class="text-[10px] font-black text-blue-600 uppercase tracking-widest mb-1">{{ $reparation->date->format('d/m/Y') }}</span>
-                                <span class="font-bold text-slate-900">{{ $reparation->objet_reparation }}</span>
-                                <span class="text-[10px] font-bold text-slate-400 mt-1">Véhicule : {{ $reparation->vehicule->immatriculation }}</span>
+                                <span class="text-[10px] font-black text-blue-600 uppercase tracking-widest mb-1">
+                                    {{ is_string($reparation->date) ? date('d/m/Y', strtotime($reparation->date)) : $reparation->date->format('d/m/Y') }}
+                                </span>
+                                <span class="font-bold text-slate-900 group-hover:text-blue-600 transition-colors">{{ $reparation->objet_reparation }}</span>
+                                <span class="text-[10px] font-bold text-slate-400 mt-1 uppercase">
+                                    Véhicule : <span class="text-slate-600">{{ $reparation->vehicule->immatriculation ?? 'Inconnu' }}</span>
+                                </span>
                             </div>
-                            <i class="fas fa-chevron-right text-slate-200"></i>
+                            <a href="{{ route('reparations.index') }}" class="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-slate-200 group-hover:text-blue-500 shadow-sm transition-all">
+                                <i class="fas fa-eye text-xs"></i>
+                            </a>
                         </div>
-                        @endforeach
+                        @empty
+                        <div class="py-20 text-center">
+                            <i class="fas fa-tools text-4xl text-slate-100 mb-4"></i>
+                            <p class="text-slate-400 font-bold italic">Aucune intervention enregistrée pour le moment.</p>
+                        </div>
+                        @endforelse
                     </div>
                 </div>
             </div>
