@@ -56,16 +56,10 @@ class TechnicienController extends Controller
      */
     public function show(Technicien $technicien)
     {
-        // On charge les relations nécessaires en une seule fois
-        $technicien->load([
-            'reparations' => fn($q) => $q->latest()->limit(10),
-            'reparations.vehicule'
-        ]);
+        // On charge les réparations avec les véhicules associés pour l'affichage
+        $technicien->load('reparations.vehicule');
 
-        // Optionnel : On peut aussi calculer des stats à la volée
-        $totalCout = $technicien->reparations()->sum('cout');
-
-        return view('techniciens.show', compact('technicien', 'totalCout'));
+        return view('techniciens.show', compact('technicien'));
     }
 
     public function edit(Technicien $technicien)
@@ -104,5 +98,4 @@ class TechnicienController extends Controller
         return redirect()->route('techniciens.index')
             ->with('success', 'Le profil a été retiré de la base.');
     }
-   
 }
