@@ -41,42 +41,7 @@ class ReparationController extends Controller
     /**
      * Création d'une nouvelle intervention
      */
-    public function store(Request $request)
-    {
-        // Validation stricte
-        $validated = $request->validate([
-            'vehicule_id'      => 'required|exists:vehicules,id',
-            'technicien_id'    => 'nullable|exists:techniciens,id',
-            'date'             => 'required|date',
-            'objet_reparation' => 'required|string|max:255',
-            'description'      => 'nullable|string',
-            'cout'             => 'nullable|numeric|min:0',
-        ]);
-
-        // Utilisation d'une transaction pour garantir l'intégrité des données
-        try {
-            DB::beginTransaction();
-
-            // 1. Création de la réparation
-            $reparation = Reparation::create($validated);
-
-            // 2. Mise à jour automatique du statut du véhicule
-            $reparation->vehicule->update(['status' => 'reparation']);
-
-            DB::commit();
-
-            return redirect()
-                ->route('reparations.index')
-                ->with('success', "L'intervention sur {$reparation->vehicule->immatriculation} a été initialisée.");
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return back()->withErrors("Erreur lors de l'enregistrement : " . $e->getMessage())->withInput();
-        }
-    }
-
-    /**
-     * Finalisation d'une intervention (Remise en service)
-     */
+   
     public function complete(Reparation $reparation)
     {
         // Logique métier : Une fois réparé, le véhicule redevient disponible
@@ -110,5 +75,38 @@ class ReparationController extends Controller
     {
         $reparation->delete();
         return redirect()->route('reparations.index')->with('success', 'Intervention supprimée.');
+    }
+    public function show(Reparation $reparation)
+    {
+        // On charge les relations pour éviter les erreurs dans la vue
+        $reparation->load(['vehicule', 'technicien']);
+
+        return view('reparations.show', compact('reparation'));
+    }
+    public function create()
+    {
+        // On doit absolument envoyer ces données pour les <select> du formulaire
+        $vehicules = \App\Models\Vehicule::all();
+        $techniciens = \App\Models\Technicien::all();
+
+        // Si la table est vide, on peut avoir un souci, mais compact gérera ça
+        return view('reparations.create', compact('vehicules', 'techniciens'));
+    }
+
+    public function store(Request $request)
+    {
+        // Validation stricte type "Senior"
+        $validated = $request->validate([
+            'vehicule_id' => 'required|exists:vehicules,id',
+            'technicien_id' => 'required|exists:techniciens,id',
+            'date' => 'required|date',
+            'duree_main_oeuvre' => 'required|integer|min:1',
+            'objet_reparation' => 'required|string|min:5',
+        ]);
+
+        \App\Models\Reparation::create($validated);
+
+        return redirect()->route('reparations.index')
+            ->with('success', 'L\'intervention a été enregistrée avec succès.');
     }
 }

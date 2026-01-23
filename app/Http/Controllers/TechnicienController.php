@@ -17,7 +17,7 @@ class TechnicienController extends Controller
         $techniciens = Technicien::withCount('reparations')
             ->when($request->search, function ($query, $search) {
                 $query->where('nom', 'like', "%{$search}%")
-                      ->orWhere('prenom', 'like', "%{$search}%");
+                    ->orWhere('prenom', 'like', "%{$search}%");
             })
             ->latest()
             ->paginate(12)
@@ -37,13 +37,13 @@ class TechnicienController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nom'        => 'required|string|max:255', 
+            'nom'        => 'required|string|max:255',
             'prenom'     => 'required|string|max:255',
             'specialite' => 'nullable|string|max:255'
         ]);
 
         // Un Senior transforme souvent les données au dernier moment ou via un Mutator dans le modèle
-        $validated['nom'] = mb_strtoupper($validated['nom']); 
+        $validated['nom'] = mb_strtoupper($validated['nom']);
 
         $technicien = Technicien::create($validated);
 
@@ -104,4 +104,5 @@ class TechnicienController extends Controller
         return redirect()->route('techniciens.index')
             ->with('success', 'Le profil a été retiré de la base.');
     }
+   
 }
