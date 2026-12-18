@@ -1,82 +1,80 @@
 @extends('layouts.app')
 
+@section('title', 'Équipe technique')
+@section('meta_description', 'Répertoire des techniciens de l’atelier et volume d’interventions par collaborateur.')
+
 @section('content')
-<div class="min-h-screen bg-[#F8FAFC] -mt-8 pt-8 pb-12">
-    <div class="max-w-7xl mx-auto px-4">
-        
-        <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 gap-6">
+    <div class="container-page">
+        <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-                <nav class="flex text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1">
-                    <span class="text-slate-900">Ressources Humaines</span>
+                <nav class="breadcrumb" aria-label="Fil d’Ariane">
+                    <a href="{{ route('home') }}">Vue d’ensemble</a>
+                    <span aria-hidden="true">/</span>
+                    <span aria-current="page">Techniciens</span>
                 </nav>
-                <h1 class="text-3xl font-black text-slate-900 tracking-tight">Équipe Technique</h1>
+                <h1 class="page-title">Équipe technique</h1>
+                <p class="page-lede">{{ $totalTechniciens }} {{ $totalTechniciens > 1 ? 'techniciens enregistrés' : 'technicien enregistré' }} au registre du garage.</p>
             </div>
-            <a href="{{ route('techniciens.create') }}" 
-               class="px-8 py-4 bg-slate-900 text-white font-black rounded-2xl shadow-xl shadow-slate-200 hover:bg-blue-600 hover:-translate-y-1 transition-all uppercase text-[10px] tracking-widest">
-                <i class="fas fa-plus mr-2 text-[8px]"></i> Ajouter un expert
-            </a>
-        </div>
+            <a href="{{ route('techniciens.create') }}" class="btn btn-primary">Ajouter un technicien</a>
+        </header>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            @forelse($techniciens as $technicien)
-            <div class="bg-white rounded-[2.5rem] p-8 border border-slate-100 shadow-xl shadow-slate-200/50 group hover:scale-[1.02] transition-all duration-300 relative overflow-hidden">
-                
-                <div class="flex items-start justify-between mb-6">
-                    <div class="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-blue-600 border border-slate-100 group-hover:bg-blue-600 group-hover:text-white transition-all duration-500 shadow-inner font-black text-xl">
-                        {{ strtoupper(substr($technicien->prenom, 0, 1)) }}{{ strtoupper(substr($technicien->nom, 0, 1)) }}
-                    </div>
-                    
-                    <div class="flex gap-2">
-                        <a href="{{ route('techniciens.edit', $technicien->id) }}" 
-                           class="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-50 text-slate-400 hover:text-amber-500 hover:bg-amber-50 transition-all border border-slate-100"
-                           title="Modifier">
-                            <i class="fas fa-pen text-[10px]"></i>
-                        </a>
-                        <form action="{{ route('techniciens.destroy', $technicien->id) }}" method="POST" class="inline">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" 
-                                    onclick="return confirm('Supprimer ce technicien et son historique ?');"
-                                    class="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-50 text-slate-400 hover:text-red-500 hover:bg-red-50 transition-all border border-slate-100"
-                                    title="Supprimer">
-                                <i class="fas fa-trash text-[10px]"></i>
-                            </button>
-                        </form>
-                    </div>
-                </div>
+        <form action="{{ route('techniciens.index') }}" method="GET" class="mt-6 flex flex-col gap-3 md:flex-row md:items-end" role="search">
+            <div class="flex-1">
+                <label for="search" class="field-label">Recherche</label>
+                <input type="search" id="search" name="search" class="input" value="{{ $recherche }}" placeholder="Nom, prénom ou spécialité">
+            </div>
+            <div class="flex gap-2">
+                <button type="submit" class="btn btn-secondary">Rechercher</button>
+                @if ($recherche !== '')
+                    <a href="{{ route('techniciens.index') }}" class="btn btn-ghost">Réinitialiser</a>
+                @endif
+            </div>
+        </form>
 
-                <h3 class="text-xl font-black text-slate-900 uppercase tracking-tight mb-1 truncate">
-                    {{ $technicien->prenom }} {{ $technicien->nom }}
-                </h3>
-                <p class="text-[10px] font-black text-blue-600 uppercase tracking-[0.2em] mb-6 flex items-center">
-                    <span class="w-2 h-2 bg-blue-600 rounded-full animate-pulse mr-2"></span>
-                    Expertise Technique
+        @if ($techniciens->isEmpty())
+            <div class="empty-state mt-8">
+                <p class="font-semibold">Aucun technicien trouvé.</p>
+                <p class="mt-1 text-sm text-[color:var(--ink-soft)]">
+                    @if ($recherche !== '')
+                        Essayez un autre nom ou une autre spécialité.
+                    @else
+                        L’équipe est vide. Ajoutez un premier technicien pour assigner les interventions.
+                    @endif
                 </p>
-
-                <div class="space-y-3 border-t border-slate-50 pt-6">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[10px] font-black text-slate-400 uppercase tracking-tighter">Volume Interventions</span>
-                        <span class="px-3 py-1 bg-slate-50 text-slate-900 text-xs font-black rounded-lg border border-slate-100">
-                            {{ $technicien->reparations_count ?? $technicien->reparations->count() }}
-                        </span>
-                    </div>
-                </div>
-
-                <a href="{{ route('techniciens.show', $technicien->id) }}" 
-                   class="mt-8 w-full py-4 bg-slate-50 text-slate-900 font-black rounded-xl text-[10px] uppercase tracking-widest flex items-center justify-center group-hover:bg-slate-900 group-hover:text-white transition-all shadow-sm">
-                    Voir le dossier complet
-                </a>
+                @if ($recherche === '')
+                    <a href="{{ route('techniciens.create') }}" class="btn btn-primary mt-4">Ajouter un technicien</a>
+                @endif
             </div>
-            @empty
-            <div class="col-span-full py-20 bg-white rounded-[2.5rem] border border-dashed border-slate-200 flex flex-col items-center justify-center text-center">
-                <div class="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center text-slate-200 mb-4">
-                    <i class="fas fa-users-slash text-3xl"></i>
-                </div>
-                <h3 class="text-lg font-black text-slate-900 uppercase">Aucun expert enregistré</h3>
-                <p class="text-slate-400 text-sm mt-1">Commencez par ajouter votre premier technicien.</p>
+        @else
+            <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach ($techniciens as $technicien)
+                    <article class="panel flex flex-col p-5">
+                        <div class="flex items-center gap-3">
+                            <span class="plate flex h-12 w-12 shrink-0 items-center justify-center rounded-[4px] bg-[color:var(--ink)] text-sm text-[color:var(--paper)]" aria-hidden="true">
+                                {{ $technicien->initiales }}
+                            </span>
+                            <div class="min-w-0">
+                                <h2 class="truncate text-lg font-bold leading-tight">{{ $technicien->nom_complet }}</h2>
+                                <p class="truncate text-sm text-[color:var(--ink-soft)]">{{ $technicien->specialite ?? 'Expert technique' }}</p>
+                            </div>
+                        </div>
+
+                        <dl class="mt-4 flex items-center justify-between border-t border-[color:var(--rule)] pt-4">
+                            <dt class="label">Interventions</dt>
+                            <dd class="text-xl font-bold tabular-nums">{{ $technicien->reparations_count }}</dd>
+                        </dl>
+
+                        <div class="mt-4 flex items-center justify-between gap-2 border-t border-[color:var(--rule)] pt-4">
+                            <a href="{{ route('techniciens.show', $technicien) }}" class="btn btn-secondary btn-sm">Dossier</a>
+                            <a href="{{ route('techniciens.edit', $technicien) }}" class="btn btn-ghost btn-sm">Modifier</a>
+                        </div>
+                    </article>
+                @endforeach
             </div>
-            @endforelse
-        </div>
+
+            <div class="mt-8">
+                {{ $techniciens->links() }}
+            </div>
+        @endif
     </div>
-</div>
 @endsection

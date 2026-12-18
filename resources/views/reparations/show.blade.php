@@ -1,63 +1,92 @@
 @extends('layouts.app')
 
+@section('title', 'Intervention #' . $reparation->id)
+@section('meta_description', 'Détail de l’intervention : véhicule, technicien, durée et rapport technique.')
+
 @section('content')
-<div class="min-h-screen bg-[#F8FAFC] -mt-8 pt-8 pb-12">
-    <div class="max-w-4xl mx-auto px-4">
-        
-        <div class="flex items-center gap-4 mb-8">
-            <a href="{{ route('reparations.index') }}" 
-               class="w-10 h-10 bg-white border border-slate-200 rounded-xl flex items-center justify-center text-slate-400 hover:text-blue-600 transition-all shadow-sm">
-                <i class="fas fa-chevron-left text-xs"></i>
-            </a>
-            <h1 class="text-2xl font-black text-slate-900 tracking-tight uppercase">Détails de l'intervention</h1>
-        </div>
+    <div class="container-page max-w-4xl">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+            <a href="{{ route('home') }}">Vue d’ensemble</a>
+            <span aria-hidden="true">/</span>
+            <a href="{{ route('reparations.index') }}">Interventions</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Intervention #{{ $reparation->id }}</span>
+        </nav>
 
-        <div class="bg-white rounded-[2.5rem] border border-slate-100 shadow-xl overflow-hidden">
-            <div class="p-8 md:p-12">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
-                    {{-- Colonne Infos --}}
-                    <div class="space-y-6">
-                        <div>
-                            <span class="text-[10px] font-black text-blue-600 uppercase tracking-widest">Véhicule concerné</span>
-                            <p class="text-xl font-bold text-slate-900 mt-1">
-                                {{ $reparation->vehicule->marque }} — {{ $reparation->vehicule->immatriculation }}
-                            </p>
-                        </div>
-                        <div>
-                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Expert assigné</span>
-                            <p class="text-lg font-bold text-slate-700 mt-1">
-                                {{ $reparation->technicien->prenom }} {{ $reparation->technicien->nom }}
-                            </p>
-                        </div>
-                    </div>
-
-                    {{-- Colonne Temps --}}
-                    <div class="bg-slate-50 p-6 rounded-3xl space-y-4">
-                        <div class="flex justify-between">
-                            <span class="text-[10px] font-black text-slate-400 uppercase">Date</span>
-                            <span class="font-bold text-slate-900">{{ is_string($reparation->date) ? $reparation->date : $reparation->date->format('d/m/Y') }}</span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-[10px] font-black text-slate-400 uppercase">Main d'œuvre</span>
-                            <span class="font-bold text-slate-900">{{ $reparation->duree_main_oeuvre }} min</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="mt-10 pt-10 border-t border-slate-100">
-                    <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-4">Rapport d'intervention</span>
-                    <div class="text-slate-600 leading-relaxed font-medium">
-                        {{ $reparation->objet_reparation }}
-                    </div>
-                </div>
-
-                <div class="flex justify-end gap-4 mt-12">
-                    <a href="{{ route('reparations.edit', $reparation->id) }}" class="px-8 py-4 bg-amber-500 text-white font-black rounded-2xl text-[10px] uppercase tracking-widest hover:bg-amber-600 transition-all">
-                        Modifier le rapport
-                    </a>
-                </div>
+        <header class="mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <h1 class="page-title">Intervention #{{ $reparation->id }}</h1>
+                <p class="page-lede">{{ $reparation->date?->translatedFormat('d F Y') ?? 'Date non renseignée' }}</p>
             </div>
+
+            <div class="flex flex-wrap gap-2 no-print">
+                @if ($reparation->vehicule && (int) $reparation->vehicule->active_reparation_id === (int) $reparation->id)
+                    <form action="{{ route('reparations.complete', $reparation) }}" method="POST"
+                        data-confirm="Remettre {{ $reparation->vehicule->immatriculation }} en service ?">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit" class="btn btn-primary">Remettre le véhicule en service</button>
+                    </form>
+                @endif
+                <a href="{{ route('reparations.edit', $reparation) }}" class="btn btn-secondary">Modifier</a>
+                <form action="{{ route('reparations.destroy', $reparation) }}" method="POST"
+                    data-confirm="Supprimer définitivement cette intervention ?">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-danger">Supprimer</button>
+                </form>
+            </div>
+        </header>
+
+        <div class="mt-8 grid gap-6 sm:grid-cols-2">
+            <section class="panel p-5" aria-labelledby="vehicule-titre">
+                <h2 id="vehicule-titre" class="label">Véhicule concerné</h2>
+                @if ($reparation->vehicule)
+                    <p class="mt-2 text-xl font-bold">
+                        <a href="{{ route('vehicules.show', $reparation->vehicule) }}" class="hover:underline">
+                            {{ $reparation->vehicule->immatriculation }}
+                        </a>
+                    </p>
+                    <p class="text-sm text-[color:var(--ink-soft)]">{{ $reparation->vehicule->marque }} {{ $reparation->vehicule->modele }}</p>
+                    @if ($reparation->vehicule->estEnAtelier())
+                        <span class="badge badge-warn mt-3">En atelier</span>
+                    @else
+                        <span class="badge badge-ok mt-3">Disponible</span>
+                    @endif
+                @else
+                    <p class="mt-2 text-[color:var(--ink-muted)]">Véhicule supprimé du registre.</p>
+                @endif
+            </section>
+
+            <section class="panel p-5" aria-labelledby="technicien-titre">
+                <h2 id="technicien-titre" class="label">Technicien assigné</h2>
+                @if ($reparation->technicien)
+                    <p class="mt-2 text-xl font-bold">
+                        <a href="{{ route('techniciens.show', $reparation->technicien) }}" class="hover:underline">
+                            {{ $reparation->technicien->nom_complet }}
+                        </a>
+                    </p>
+                    <p class="text-sm text-[color:var(--ink-soft)]">{{ $reparation->technicien->specialite ?? 'Expert technique' }}</p>
+                @else
+                    <p class="mt-2 text-[color:var(--ink-muted)]">Aucun technicien assigné.</p>
+                @endif
+            </section>
         </div>
+
+        <section class="panel mt-6 p-5" aria-labelledby="rapport-titre">
+            <h2 id="rapport-titre" class="label">Rapport technique</h2>
+            <p class="mt-3 whitespace-pre-line leading-relaxed">{{ $reparation->objet_reparation }}</p>
+
+            <dl class="mt-6 grid gap-4 border-t border-[color:var(--rule)] pt-4 sm:grid-cols-2">
+                <div>
+                    <dt class="label">Durée de main-d’œuvre</dt>
+                    <dd class="mt-1 font-medium tabular-nums">{{ $reparation->dureeFormatee() }}</dd>
+                </div>
+                <div>
+                    <dt class="label">Date des travaux</dt>
+                    <dd class="mt-1 font-medium"><time datetime="{{ $reparation->date?->toDateString() }}">{{ $reparation->date?->translatedFormat('d/m/Y') ?? 'Non renseignée' }}</time></dd>
+                </div>
+            </dl>
+        </section>
     </div>
-</div>
 @endsection

@@ -1,59 +1,91 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# GARAGE EXPERT
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Application de gestion du parc automobile et de l’atelier. Le registre suit les véhicules, les techniciens, les interventions et l’état des véhicules en service ou en atelier.
 
-## About Laravel
+## Stack
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Laravel 12 et PHP 8.2 ou supérieur
+- Blade, Tailwind CSS 4 et Vite 7
+- PostgreSQL pour une instance de production Docker ; SQLite en local
+- Archivo Variable et IBM Plex Mono intégrées au bundle
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Démarrage local
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```sh
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+composer install
+npm ci
+php artisan migrate
+php artisan storage:link
+npm run build
+php artisan serve
+```
 
-## Learning Laravel
+Pour le rechargement à chaud, lancez `npm run dev` dans un second terminal. Le registre démarre vide ; le seeder n’ajoute aucun dossier fictif. Les factories ne sont utilisées que par les tests.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Déploiement Docker avec stockage durable
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Le dépôt inclut un `compose.yaml` avec PostgreSQL et des volumes nommés persistants pour la base et les photos. La production impose une authentification HTTP Basic et répond `503` si ses identifiants ne sont pas définis.
 
-## Laravel Sponsors
+```sh
+cp .env.production.example .env
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Générez des secrets uniques, puis renseignez-les dans `.env` avant le premier démarrage :
 
-### Premium Partners
+```sh
+openssl rand -base64 32
+openssl rand -hex 32
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Utilisez le premier résultat pour `APP_KEY` avec le préfixe `base64:`, le second pour `DB_PASSWORD` et générez un mot de passe distinct et robuste pour `GARAGE_ACCESS_PASSWORD`. Définissez également `GARAGE_ACCESS_USER`, `APP_URL` avec le domaine HTTPS réellement utilisé et `APP_PORT` selon le reverse proxy. Ne réutilisez pas les exemples ni une clé commise dans Git.
 
-## Contributing
+```sh
+docker compose up --build -d
+docker compose ps
+docker compose logs -f app
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Le conteneur attend la disponibilité de PostgreSQL, applique les migrations puis démarre Apache. Les dossiers de production doivent être sauvegardés avec `docker compose exec db pg_dump -U "$DB_USERNAME" "$DB_DATABASE"` ; les volumes ne remplacent pas une sauvegarde hors serveur. Placez l’application derrière un reverse proxy TLS. Pour retirer des photos, utilisez le volume persistant `garage-uploads`.
 
-## Code of Conduct
+Les suppressions restent destructives : la suppression d’un véhicule cascade sur son historique. Sauvegardez PostgreSQL avant toute mise à niveau ou opération destructive.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Vercel + Neon (offre gratuite, avec limites)
 
-## Security Vulnerabilities
+Le déploiement Vercel utilise le runtime conteneur documenté par Vercel (`Dockerfile.vercel`, FrankenPHP) et PostgreSQL externe. La connexion Laravel accepte `DB_URL` ou `DATABASE_URL` (variable fournie par l’intégration Neon). Vercel injecte les variables d’environnement au démarrage : ne mettez aucun secret dans le dépôt.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Dans le projet Vercel, configurez pour Production :
 
-## License
+- `APP_KEY` : clé Laravel stable, générée avec `php artisan key:generate --show` ;
+- `DATABASE_URL` : fournie par l’intégration Neon (préférez la connexion poolée) ;
+- `GARAGE_ACCESS_USER` et `GARAGE_ACCESS_PASSWORD` : identifiants robustes, requis par la protection HTTP Basic.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Ne lancez pas les migrations automatiquement à chaque démarrage du conteneur. Exécutez `php artisan migrate --force` une fois via un processus de release capable de joindre Neon, avant de promouvoir la nouvelle version. Vérifiez aussi la portée des variables Production/Preview et définissez l’URL publique réelle avec `APP_URL`.
+
+Le système de fichiers d’un conteneur Vercel n’est pas un stockage durable. Les photos téléversées ne doivent pas être considérées comme persistantes tant qu’un stockage objet compatible n’est pas raccordé. Neon gratuit et Vercel Hobby peuvent mettre en veille ou limiter des ressources ; cette option convient à un petit usage avec ces contraintes, sans garantie de disponibilité ni sauvegardes automatiques.
+
+## Fonctionnement métier
+
+- Une intervention ouverte associe un véhicule et un technicien, consigne sa date, la durée en minutes et le rapport technique.
+- Un véhicule ne peut avoir qu’une intervention active ; son statut est actualisé à l’ouverture et au retour en service.
+- L’historique passé n’immobilise pas un véhicule. Un technicien ayant un historique ne peut pas être supprimé.
+- La recherche et la pagination sont disponibles dans les registres.
+
+## Vérification
+
+```sh
+vendor/bin/pint --test
+vendor/bin/phpunit
+npm run build
+npm audit
+```
+
+Les vues fournissent titres, descriptions, canonical, Open Graph, Twitter Cards, Schema.org, `/sitemap.xml` et `/robots.txt`. Les pages métier restent en `noindex` car le registre contient des informations opérationnelles.
+
+L’accès de production passe par HTTP Basic, avec identifiants injectés par l’environnement, sur une connexion TLS. Le projet n’inclut pas de gestion multi-comptes ni d’inscription publique.
+
+## Projet
+
+Programme D-CLIC / OIF. Auteur indiqué dans le projet : Joel AGBAKPEM. Lomé, Togo · (+228) 99209529 · support@Garageexpertauto.tg.
