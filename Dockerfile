@@ -1,28 +1,38 @@
-FROM php:8.2-apache
+FROM node:22-alpine AS assets
 
-# Installation des dépendances pour PostgreSQL (libpq-dev)
-RUN apt-get update && apt-get install -y \
-    libpng-dev libzip-dev zip unzip git libpq-dev \
-    && docker-php-ext-install pdo_pgsql gd zip
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY resources ./resources
+COPY vite.config.js ./
+RUN npm run build
 
-RUN a2enmod rewrite
+FROM composer:2 AS dependencies
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --no-progress --optimize-autoloader --no-scripts
 
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+FROM php:8.3-apache
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libfreetype6-dev libjpeg62-turbo-dev libpng-dev libpq-dev libzip-dev libicu-dev \
+        zip unzip \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j"$(nproc)" gd intl pdo_pgsql zip \
+    && a2enmod rewrite headers \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /var/www/html
 COPY . .
+COPY --from=dependencies /app/vendor ./vendor
+COPY --from=assets /app/public/build ./public/build
+RUN php artisan package:discover --ansi \
+    && chmod +x docker/start.sh
 
-RUN composer install --no-dev --optimize-autoloader
+ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
+RUN sed -ri 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
+    && sed -ri 's!/var/www/!${APACHE_DOCUMENT_ROOT}/!g' /etc/apache2/apache2.conf \
+    && chown -R www-data:www-data storage bootstrap/cache
 
-# Installation Node
-RUN curl -sL https://deb.nodesource.com/setup_18.x | bash - && apt-get install -y nodejs \
-    && npm install && npm run build
-
-RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
-
-ENV APACHE_DOCUMENT_ROOT /var/www/html/public
-RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf
-RUN sed -i 's/80/${PORT}/g' /etc/apache2/sites-available/000-default.conf /etc/apache2/ports.conf
-
-# Commande de démarrage avec migration
-CMD php artisan migrate --force && apache2-foreground
+EXPOSE 80
+CMD ["/var/www/html/docker/start.sh"]

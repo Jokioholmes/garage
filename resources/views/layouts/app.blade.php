@@ -1,134 +1,152 @@
+@php
+    $nomApp = 'GARAGE EXPERT';
+    $titrePage = trim($__env->yieldContent('title', 'Gestion du parc automobile'));
+    $descriptionPage = trim($__env->yieldContent('meta_description', "Registre de gestion du parc automobile : véhicules, techniciens et interventions, suivis au même endroit."));
+    $canonique = url()->current();
+    $navItems = [
+        ['route' => 'home', 'label' => 'Vue d’ensemble', 'actif' => 'home'],
+        ['route' => 'vehicules.index', 'label' => 'Véhicules', 'actif' => 'vehicules.*'],
+        ['route' => 'reparations.index', 'label' => 'Interventions', 'actif' => 'reparations.*'],
+        ['route' => 'techniciens.index', 'label' => 'Techniciens', 'actif' => 'techniciens.*'],
+    ];
+@endphp
 <!DOCTYPE html>
 <html lang="fr">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title> GARAGE</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $titrePage }} — {{ $nomApp }}</title>
+    <meta name="description" content="{{ $descriptionPage }}">
+    <link rel="canonical" href="{{ $canonique }}">
+    <meta name="robots" content="@yield('robots', 'noindex,nofollow')">
+    <meta name="theme-color" content="#f3efe6">
 
-    <script src="https://cdn.tailwindcss.com"></script>
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:site_name" content="{{ $nomApp }}">
+    <meta property="og:title" content="{{ $titrePage }} — {{ $nomApp }}">
+    <meta property="og:description" content="{{ $descriptionPage }}">
+    <meta property="og:url" content="{{ $canonique }}">
+    <meta property="og:image" content="{{ asset('social-card.png') }}">
+    <meta property="og:image:alt" content="GARAGE EXPERT. Le parc, à jour. Véhicules, interventions et équipe technique.">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $titrePage }} — {{ $nomApp }}">
+    <meta name="twitter:description" content="{{ $descriptionPage }}">
+    <meta name="twitter:image" content="{{ asset('social-card.png') }}">
+    <meta name="twitter:image:alt" content="GARAGE EXPERT. Le parc, à jour. Véhicules, interventions et équipe technique.">
 
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="alternate" hreflang="fr" href="{{ $canonique }}">
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-        }
-    </style>
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@'.'context' => 'https://schema.org',
+            '@type' => 'AutoRepair',
+            'name' => $nomApp,
+            'url' => route('home'),
+            'description' => $descriptionPage,
+            'areaServed' => 'Lomé, Togo',
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
+    @stack('head')
 </head>
 
-<body class="bg-gray-50 text-gray-900 min-h-screen flex flex-col">
+<body>
+    <a href="#contenu" class="skip-link">Aller au contenu</a>
 
-    <nav class="bg-white border-b border-gray-100 sticky top-0 z-50 shadow-sm">
-        <div class="max-w-7xl mx-auto px-4">
-            <div class="flex justify-between h-20">
-                <div class="flex items-center gap-8">
-                    <a href="{{ route('home') }}" class="flex items-center gap-2 group">
-                        <div class="bg-blue-600 p-2 rounded-lg group-hover:rotate-12 transition-transform">
-                            <i class="fas fa-car-side text-white"></i>
-                        </div>
-                        <span class="text-xl font-black tracking-tighter uppercase text-gray-900">
-                            GARAGE <span class="text-blue-600">EXPERT</span>
-                        </span>
+    <header class="masthead no-print">
+        <div class="container-page flex h-16 items-center justify-between gap-4">
+            <a href="{{ route('home') }}" class="brand" aria-label="{{ $nomApp }}, retour à la vue d’ensemble">
+                <span>
+                    <span class="brand-name">GARAGE EXPERT</span>
+                    <span class="brand-sub">Gestion du parc</span>
+                </span>
+            </a>
+
+            <nav class="hidden items-center gap-1 md:flex" aria-label="Navigation principale">
+                @foreach ($navItems as $item)
+                    <a href="{{ route($item['route']) }}" class="nav-link"
+                        @if (request()->routeIs($item['actif'])) aria-current="page" @endif>
+                        {{ $item['label'] }}
                     </a>
+                @endforeach
+            </nav>
 
-                    <div class="hidden md:flex items-center gap-1 text-sm font-bold">
-                        <a href="{{ route('home') }}"
-                            class="px-4 py-2 rounded-xl {{ request()->routeIs('home') ? 'bg-blue-50 text-blue-600' : 'text-gray-500 hover:bg-gray-50' }}">
-                            Accueil
-                        </a>
-                        <a href="{{ route('vehicules.index') }}"
-                            class="px-4 py-2 rounded-xl {{ request()->routeIs('vehicules.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-500 hover:bg-gray-50' }}">
-                            Véhicules
-                        </a>
-                        <a href="{{ route('techniciens.index') }}"
-                            class="px-4 py-2 rounded-xl {{ request()->routeIs('techniciens.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-500 hover:bg-gray-50' }}">
-                            Techniciens
-                        </a>
-                        <a href="{{ route('reparations.index') }}"
-                            class="px-4 py-2 rounded-xl {{ request()->routeIs('reparations.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-500 hover:bg-gray-50' }}">
-                            Interventions
-                        </a>
-                    </div>
-                </div>
+            <div class="flex items-center gap-2">
+                <a href="{{ route('reparations.create') }}" class="btn btn-primary btn-sm hidden sm:inline-flex">Nouvelle intervention</a>
+                <button type="button" class="nav-toggle md:hidden" data-nav-toggle aria-expanded="false"
+                    aria-controls="menu-mobile">
+                    <span class="sr-only">Ouvrir le menu</span>
+                    <svg width="18" height="14" viewBox="0 0 18 14" fill="none" aria-hidden="true">
+                        <path d="M1 1h16M1 7h16M1 13h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                    </svg>
+                </button>
             </div>
         </div>
-    </nav>
 
-    @if(session('success'))
-        <div class="max-w-7xl mx-auto px-4 mt-6">
-            <div
-                class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 rounded-r-xl flex justify-between items-center shadow-sm">
-                <div class="flex items-center">
-                    <i class="fas fa-check-circle mr-3"></i>
-                    <span class="font-bold">{{ session('success') }}</span>
-                </div>
-                <button onclick="this.parentElement.remove()" class="text-green-500 hover:text-green-700">
-                    <i class="fas fa-times"></i>
-                </button>
+        <nav id="menu-mobile" class="border-t border-[color:var(--rule)] md:hidden" data-nav-menu aria-label="Navigation mobile">
+            <div class="container-page flex flex-col py-2">
+                @foreach ($navItems as $item)
+                    <a href="{{ route($item['route']) }}" class="nav-link"
+                        @if (request()->routeIs($item['actif'])) aria-current="page" @endif>
+                        {{ $item['label'] }}
+                    </a>
+                @endforeach
+                <a href="{{ route('reparations.create') }}" class="btn btn-primary my-2">Nouvelle intervention</a>
+            </div>
+        </nav>
+    </header>
+
+    @if (session('success') || session('error'))
+        <div class="container-page pt-5 no-print">
+            <div class="toast">
+                <x-alert :type="session('error') ? 'error' : 'success'">
+                    {{ session('error') ?? session('success') }}
+                </x-alert>
             </div>
         </div>
     @endif
 
-    <main class="flex-grow py-12 px-4">
+    <main id="contenu" class="py-8">
         @yield('content')
     </main>
 
-    <footer class="bg-gray-900 text-white pt-16 pb-8 mt-10">
-        <div class="max-w-7xl mx-auto px-4">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
-
-                <div>
-                    <div class="flex items-center gap-2 mb-6">
-                        <i class="fas fa-car-side text-blue-500 text-2xl"></i>
-                        <span class="text-xl font-black tracking-tighter uppercase">GARAGE <span
-                                class="text-blue-500">EXPERT</span></span>
-                    </div>
-                    <p class="text-gray-400 text-sm leading-relaxed max-w-xs">
-                        Solution complète de gestion technique pour parc automobile. Développée dans le cadre du
-                        programme D-CLIC.
-                    </p>
-                </div>
-
-                <div>
-                    <h4 class="text-xs font-black uppercase tracking-widest text-blue-500 mb-6">L'Atelier</h4>
-                    <ul class="text-sm text-gray-400 space-y-4">
-                        <li><i class="fas fa-map-marker-alt w-6"></i> Lomé, Togo</li>
-                        <li><i class="fas fa-phone-alt w-6"></i> (+228) 99209529</li>
-                        <li><i class="fas fa-envelope w-6"></i> support@Garageexpertauto.tg</li>
-                    </ul>
-                </div>
-
-                <div>
-                    <h4 class="text-xs font-black uppercase tracking-widest text-blue-500 mb-6">Partenariat</h4>
-                    <div class="bg-gray-800 p-4 rounded-xl border border-gray-700">
-                        <p class="text-[10px] text-gray-400 font-bold uppercase mb-1">Programme soutenu par</p>
-                        <p class="text-sm font-bold text-white">Organisation Internationale de la Francophonie (OIF)</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="pt-8 border-t border-gray-800 flex flex-col md:flex-row justify-between items-center gap-4">
-                <p class="text-xs font-bold text-gray-500 uppercase tracking-widest">
-                    &copy; {{ date('Y') }} D-CLIC Projet  - Par Joel AGBAKPEM tout droit réservés.
+    <footer class="border-t border-[color:var(--rule-strong)] mt-12 no-print">
+        <div class="container-page grid gap-6 py-10 md:grid-cols-3">
+            <div>
+                <p class="brand-name">GARAGE EXPERT</p>
+                <p class="mt-2 max-w-xs text-sm text-[color:var(--ink-soft)]">
+                    Registre de gestion du parc : état des véhicules, équipe technique et historique complet des interventions.
                 </p>
-                <div class="flex gap-6 text-[10px] font-black text-gray-500 uppercase">
-                    <a href="#" class="hover:text-blue-500 transition-colors">Politique de confidentialité</a>
-                    <a href="#" class="hover:text-blue-500 transition-colors">Support Technique</a>
-                </div>
+            </div>
+            <div>
+                <h2 class="label">Sections</h2>
+                <ul class="mt-3 space-y-1 text-sm">
+                    <li><a class="text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]" href="{{ route('vehicules.index') }}">Véhicules</a></li>
+                    <li><a class="text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]" href="{{ route('reparations.index') }}">Interventions</a></li>
+                    <li><a class="text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]" href="{{ route('techniciens.index') }}">Techniciens</a></li>
+                </ul>
+            </div>
+            <div>
+                <h2 class="label">Contact</h2>
+                <ul class="mt-3 space-y-1 text-sm text-[color:var(--ink-soft)]">
+                    <li>Lomé, Togo</li>
+                    <li><a class="hover:text-[color:var(--ink)]" href="tel:+22899209529">(+228) 99209529</a></li>
+                    <li><a class="hover:text-[color:var(--ink)]" href="mailto:support@Garageexpertauto.tg">support@Garageexpertauto.tg</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="border-t border-[color:var(--rule)]">
+            <div class="container-page flex flex-col gap-2 py-4 text-xs text-[color:var(--ink-muted)] sm:flex-row sm:items-center sm:justify-between">
+                <p>&copy; {{ date('Y') }} GARAGE EXPERT</p>
+                <p>Projet D-CLIC / OIF</p>
             </div>
         </div>
     </footer>
-
-    <script>
-        // Script pour la suppression automatique des notifications après 5 secondes
-        setTimeout(() => {
-            const alert = document.querySelector('.bg-green-100');
-            if (alert) alert.remove();
-        }, 5000);
-    </script>
 </body>
 
 </html>

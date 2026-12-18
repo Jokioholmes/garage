@@ -11,14 +11,14 @@ return new class extends Migration
         Schema::create('reparations', function (Blueprint $table) {
             $table->id();
             $table->foreignId('vehicule_id')
-                  ->constrained('vehicules')
-                  ->onUpdate('cascade')
-                  ->onDelete('cascade');
+                ->constrained('vehicules')
+                ->onUpdate('cascade')
+                ->onDelete('cascade');
             $table->foreignId('technicien_id')
-                  ->nullable()
-                  ->constrained('techniciens')
-                  ->onUpdate('cascade')
-                  ->onDelete('set null');
+                ->nullable()
+                ->constrained('techniciens')
+                ->onUpdate('cascade')
+                ->onDelete('set null');
             $table->date('date');
             $table->integer('duree_main_oeuvre')->nullable()->comment('Durée en minutes');
             $table->text('objet_reparation');

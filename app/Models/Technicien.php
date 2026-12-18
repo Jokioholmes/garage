@@ -13,7 +13,7 @@ class Technicien extends Model
     protected $fillable = [
         'nom',
         'prenom',
-        'specialite'
+        'specialite',
     ];
 
     public function reparations(): HasMany
@@ -23,6 +23,13 @@ class Technicien extends Model
 
     public function getNomCompletAttribute(): string
     {
-        return "{$this->prenom} {$this->nom}";
+        return trim("{$this->prenom} {$this->nom}");
+    }
+
+    public function getInitialesAttribute(): string
+    {
+        return mb_strtoupper(
+            mb_substr((string) $this->prenom, 0, 1).mb_substr((string) $this->nom, 0, 1)
+        );
     }
 }

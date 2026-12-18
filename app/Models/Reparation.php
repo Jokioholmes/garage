@@ -15,19 +15,37 @@ class Reparation extends Model
         'technicien_id',
         'date',
         'duree_main_oeuvre',
-        'objet_reparation'
+        'objet_reparation',
     ];
 
-    protected $casts = [
-        'date' => 'date'
-    ];
+    protected function casts(): array
+    {
+        return [
+            'date' => 'date',
+            'duree_main_oeuvre' => 'integer',
+        ];
+    }
 
     public function vehicule(): BelongsTo
     {
         return $this->belongsTo(Vehicule::class);
     }
-        public function technicien(): BelongsTo
+
+    public function technicien(): BelongsTo
     {
         return $this->belongsTo(Technicien::class);
+    }
+
+    public function dureeFormatee(): string
+    {
+        if ($this->duree_main_oeuvre === null) {
+            return 'Non renseignée';
+        }
+
+        return sprintf(
+            '%dh %02dm',
+            intdiv($this->duree_main_oeuvre, 60),
+            $this->duree_main_oeuvre % 60
+        );
     }
 }

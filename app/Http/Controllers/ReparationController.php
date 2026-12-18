@@ -2,111 +2,197 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ReparationRequest;
 use App\Models\Reparation;
-use App\Models\Vehicule;
 use App\Models\Technicien;
+use App\Models\Vehicule;
+use App\Support\FiltreRecherche;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ReparationController extends Controller
 {
-    /**
-     * Liste des interventions avec moteur de recherche multicritère
-     */
-    public function index(Request $request)
+    public function index(Request $request): View
     {
-        // Eager loading pour éviter le problème N+1 (performance SQL)
-        $query = Reparation::with(['vehicule', 'technicien']);
+        $recherche = FiltreRecherche::terme($request->input('search'));
 
-        // Recherche intelligente
-        if ($request->filled('search')) {
-            $search = $request->input('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('objet_reparation', 'like', "%{$search}%")
-                    ->orWhereHas('vehicule', fn($v) => $v->where('immatriculation', 'like', "%{$search}%"))
-                    ->orWhereHas(
-                        'technicien',
-                        fn($t) =>
-                        $t->where('nom', 'like', "%{$search}%")
-                            ->orWhere('prenom', 'like', "%{$search}%")
-                    );
-            });
-        }
+        $reparations = Reparation::query()
+            ->with(['vehicule', 'technicien'])
+            ->when($recherche !== '', function ($query) use ($recherche) {
+                $motif = FiltreRecherche::motif($recherche);
+                $query->where(function ($inner) use ($motif) {
+                    $inner->where('objet_reparation', 'like', $motif)
+                        ->orWhereHas('vehicule', function ($vehicule) use ($motif) {
+                            $vehicule->where('immatriculation', 'like', $motif)
+                                ->orWhere('marque', 'like', $motif)
+                                ->orWhere('modele', 'like', $motif);
+                        })
+                        ->orWhereHas('technicien', function ($technicien) use ($motif) {
+                            $technicien->where('nom', 'like', $motif)
+                                ->orWhere('prenom', 'like', $motif);
+                        });
+                });
+            })
+            ->latest('date')
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
 
-        $reparations = $query->latest('date')->paginate(15)->withQueryString();
-
-        return view('reparations.index', compact('reparations'));
+        return view('reparations.index', [
+            'reparations' => $reparations,
+            'recherche' => $recherche,
+            'totalInterventions' => Reparation::count(),
+        ]);
     }
 
-    /**
-     * Création d'une nouvelle intervention
-     */
-   
-    public function complete(Reparation $reparation)
+    public function create(Request $request): View
     {
-        // Logique métier : Une fois réparé, le véhicule redevient disponible
-        $reparation->vehicule->update(['status' => 'disponible']);
+        return view('reparations.create', [
+            'reparation' => new Reparation(['date' => now()->toDateString()]),
+            'vehicules' => Vehicule::orderBy('immatriculation')->get(),
+            'techniciens' => Technicien::orderBy('nom')->get(),
+            'vehiculeChoisi' => (int) $request->input('vehicule'),
+        ]);
+    }
+
+    public function store(ReparationRequest $request): RedirectResponse
+    {
+        $attributs = $request->validated();
+
+        $reparation = DB::transaction(function () use ($attributs) {
+            $vehicule = Vehicule::query()->lockForUpdate()->findOrFail($attributs['vehicule_id']);
+
+            if ($vehicule->estEnAtelier() || $vehicule->active_reparation_id !== null) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'vehicule_id' => 'Ce véhicule est déjà en atelier. Terminez son intervention en cours avant d’en créer une autre.',
+                ]);
+            }
+
+            $reparation = Reparation::create($attributs);
+            $vehicule->update([
+                'status' => 'reparation',
+                'active_reparation_id' => $reparation->id,
+            ]);
+
+            return $reparation;
+        });
 
         return redirect()
-            ->route('vehicules.show', $reparation->vehicule_id)
-            ->with('success', "Véhicule remis en service avec succès.");
-    } // Dans ReparationController.php
-
-    public function edit(Reparation $reparation)
-    {
-        $vehicules = Vehicule::all();
-        $techniciens = Technicien::all();
-        return view('reparations.edit', compact('reparation', 'vehicules', 'techniciens'));
+            ->route('reparations.show', $reparation)
+            ->with('success', "L'intervention a été enregistrée. Le véhicule est signalé en atelier.");
     }
 
-    public function update(Request $request, Reparation $reparation)
+    public function show(Reparation $reparation): View
     {
-        $validated = $request->validate([
-            'vehicule_id' => 'required|exists:vehicules,id',
-            'date' => 'required|date',
-            'objet_reparation' => 'required|string',
-        ]);
-
-        $reparation->update($validated);
-        return redirect()->route('reparations.index')->with('success', 'Intervention mise à jour.');
-    }
-
-    public function destroy(Reparation $reparation)
-    {
-        $reparation->delete();
-        return redirect()->route('reparations.index')->with('success', 'Intervention supprimée.');
-    }
-    public function show(Reparation $reparation)
-    {
-        // On charge les relations pour éviter les erreurs dans la vue
         $reparation->load(['vehicule', 'technicien']);
 
-        return view('reparations.show', compact('reparation'));
-    }
-    public function create()
-    {
-        // On doit absolument envoyer ces données pour les <select> du formulaire
-        $vehicules = \App\Models\Vehicule::all();
-        $techniciens = \App\Models\Technicien::all();
-
-        // Si la table est vide, on peut avoir un souci, mais compact gérera ça
-        return view('reparations.create', compact('vehicules', 'techniciens'));
-    }
-
-    public function store(Request $request)
-    {
-        // Validation stricte type "Senior"
-        $validated = $request->validate([
-            'vehicule_id' => 'required|exists:vehicules,id',
-            'technicien_id' => 'required|exists:techniciens,id',
-            'date' => 'required|date',
-            'duree_main_oeuvre' => 'required|integer|min:1',
-            'objet_reparation' => 'required|string|min:5',
+        return view('reparations.show', [
+            'reparation' => $reparation,
         ]);
+    }
 
-        \App\Models\Reparation::create($validated);
+    public function edit(Reparation $reparation): View
+    {
+        return view('reparations.edit', [
+            'reparation' => $reparation,
+            'vehicules' => Vehicule::orderBy('immatriculation')->get(),
+            'techniciens' => Technicien::orderBy('nom')->get(),
+        ]);
+    }
 
-        return redirect()->route('reparations.index')
-            ->with('success', 'L\'intervention a été enregistrée avec succès.');
+    public function update(ReparationRequest $request, Reparation $reparation): RedirectResponse
+    {
+        $attributs = $request->validated();
+        $ancienneReparationActive = Vehicule::query()
+            ->where('active_reparation_id', $reparation->id)
+            ->first();
+
+        DB::transaction(function () use ($attributs, $reparation, $ancienneReparationActive) {
+            $nouveauVehicule = Vehicule::query()
+                ->lockForUpdate()
+                ->findOrFail($attributs['vehicule_id']);
+            $conserveVehicule = (int) $reparation->vehicule_id === (int) $nouveauVehicule->id;
+
+            if (! $conserveVehicule && $nouveauVehicule->estEnAtelier()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'vehicule_id' => 'Ce véhicule est déjà en atelier.',
+                ]);
+            }
+
+            $reparation->update($attributs);
+
+            if ($ancienneReparationActive && ! $conserveVehicule) {
+                $ancienneReparationActive->update([
+                    'status' => 'disponible',
+                    'active_reparation_id' => null,
+                ]);
+                $nouveauVehicule->update([
+                    'status' => 'reparation',
+                    'active_reparation_id' => $reparation->id,
+                ]);
+            }
+        });
+
+        return redirect()
+            ->route('reparations.show', $reparation)
+            ->with('success', "L'intervention a été mise à jour.");
+    }
+
+    public function complete(Reparation $reparation): RedirectResponse
+    {
+        $vehicule = $reparation->vehicule;
+
+        if (! $vehicule) {
+            return redirect()->route('reparations.index')
+                ->with('error', 'Le véhicule associé à cette intervention n’existe plus.');
+        }
+
+        $estTerminee = DB::transaction(function () use ($vehicule, $reparation) {
+            $vehicule = Vehicule::query()->lockForUpdate()->findOrFail($vehicule->id);
+
+            if ((int) $vehicule->active_reparation_id !== (int) $reparation->id) {
+                return false;
+            }
+
+            $vehicule->update([
+                'status' => 'disponible',
+                'active_reparation_id' => null,
+            ]);
+
+            return true;
+        });
+
+        if (! $estTerminee) {
+            return redirect()->route('reparations.show', $reparation)
+                ->with('error', 'Cette intervention ne correspond plus à celle en cours pour ce véhicule.');
+        }
+
+        return redirect()
+            ->route('vehicules.show', $vehicule)
+            ->with('success', "Le véhicule {$vehicule->immatriculation} est de nouveau disponible.");
+    }
+
+    public function destroy(Reparation $reparation): RedirectResponse
+    {
+        DB::transaction(function () use ($reparation) {
+            $vehicule = Vehicule::query()
+                ->lockForUpdate()
+                ->find($reparation->vehicule_id);
+
+            if ($vehicule && (int) $vehicule->active_reparation_id === (int) $reparation->id) {
+                $vehicule->update([
+                    'status' => 'disponible',
+                    'active_reparation_id' => null,
+                ]);
+            }
+
+            $reparation->delete();
+        });
+
+        return redirect()
+            ->route('reparations.index')
+            ->with('success', "L'intervention a été supprimée.");
     }
 }

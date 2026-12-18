@@ -2,92 +2,117 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Vehicule;
 use App\Http\Requests\VehiculeRequest;
+use App\Models\Vehicule;
+use App\Support\FiltreRecherche;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class VehiculeController extends Controller
 {
-    /**
-     * Liste globale du parc avec filtres dynamiques
-     */
-    public function index(Request $request)
+    public function index(Request $request): View
     {
+        $recherche = FiltreRecherche::terme($request->input('search'));
+        $filtre = $request->input('statut') === 'reparation' ? 'reparation' : '';
+
         $vehicules = Vehicule::query()
-            // Recherche textuelle
-            ->when($request->filled('search'), function ($q) use ($request) {
-                $search = $request->input('search');
-                $q->where(function ($inner) use ($search) {
-                    $inner->where('immatriculation', 'like', "%{$search}%")
-                        ->orWhere('marque', 'like', "%{$search}%")
-                        ->orWhere('modele', 'like', "%{$search}%");
+            ->withCount('reparations')
+            ->when($recherche !== '', function ($query) use ($recherche) {
+                $motif = FiltreRecherche::motif($recherche);
+                $query->where(function ($inner) use ($motif) {
+                    $inner->where('immatriculation', 'like', $motif)
+                        ->orWhere('marque', 'like', $motif)
+                        ->orWhere('modele', 'like', $motif);
                 });
             })
-            // Filtre par statut (uniquement 'reparation' ou tout)
-            ->when($request->status === 'reparation', fn($q) => $q->where('status', 'reparation'))
-            // Eager loading des compteurs pour l'UI
-            ->withCount('reparations')
+            ->when($filtre === 'reparation', fn ($query) => $query->where('status', 'reparation'))
             ->latest()
             ->paginate(12)
             ->withQueryString();
 
-        return view('vehicules.index', compact('vehicules'));
+        $totalParc = Vehicule::count();
+        $totalAtelier = Vehicule::enAtelier()->count();
+
+        return view('vehicules.index', [
+            'vehicules' => $vehicules,
+            'recherche' => $recherche,
+            'filtre' => $filtre,
+            'totalParc' => $totalParc,
+            'totalAtelier' => $totalAtelier,
+        ]);
     }
 
-    public function create()
+    public function create(): View
     {
-        return view('vehicules.create');
+        return view('vehicules.create', [
+            'vehicule' => new Vehicule,
+        ]);
     }
 
-    /**
-     * Enregistrement d'une nouvelle unité technique
-     */
-    public function store(VehiculeRequest $request)
+    public function store(VehiculeRequest $request): RedirectResponse
     {
-        // On récupère uniquement les données validées (plus sûr que $request->all())
-        $vehicule = Vehicule::create($request->validated());
+        $attributs = $request->validated();
 
-        return redirect()->route('vehicules.index')
-            ->with('success', "Le véhicule {$vehicule->immatriculation} a été intégré au parc.");
+        if ($request->hasFile('photo')) {
+            $attributs['photo'] = $request->file('photo')->store('vehicules', 'public');
+        }
+
+        $vehicule = Vehicule::create($attributs);
+
+        return redirect()
+            ->route('vehicules.show', $vehicule)
+            ->with('success', "Le véhicule {$vehicule->immatriculation} a été ajouté au parc.");
     }
 
-    /**
-     * Vue détaillée : Dossier Technique Complet
-     */
-    public function show(Vehicule $vehicule)
+    public function show(Vehicule $vehicule): View
     {
-        // Chargement groupé pour éviter les requêtes en boucle dans la vue
         $vehicule->load([
-            'reparations' => fn($q) => $q->latest('date'),
-            'reparations.technicien'
+            'reparations' => fn ($query) => $query->latest('date')->latest('id'),
+            'reparations.technicien',
         ]);
 
-        return view('vehicules.show', compact('vehicule'));
+        return view('vehicules.show', [
+            'vehicule' => $vehicule,
+        ]);
     }
 
-    public function edit(Vehicule $vehicule)
+    public function edit(Vehicule $vehicule): View
     {
-        return view('vehicules.edit', compact('vehicule'));
+        return view('vehicules.edit', [
+            'vehicule' => $vehicule,
+        ]);
     }
 
-    /**
-     * Mise à jour de la fiche technique
-     */
-    public function update(VehiculeRequest $request, Vehicule $vehicule)
+    public function update(VehiculeRequest $request, Vehicule $vehicule): RedirectResponse
     {
-        $vehicule->update($request->validated());
+        $attributs = $request->validated();
+        $anciennePhoto = $vehicule->photo;
 
-        return redirect()->route('vehicules.show', $vehicule)
-            ->with('success', 'Fiche technique mise à jour avec succès.');
+        if ($request->hasFile('photo')) {
+            $attributs['photo'] = $request->file('photo')->store('vehicules', 'public');
+        }
+
+        $vehicule->update($attributs);
+
+        if ($anciennePhoto && isset($attributs['photo'])) {
+            Storage::disk('public')->delete($anciennePhoto);
+        }
+
+        return redirect()
+            ->route('vehicules.show', $vehicule)
+            ->with('success', 'Fiche technique mise à jour.');
     }
 
-    /**
-     * Retrait définitif du parc
-     */
-    public function destroy(Vehicule $vehicule)
+    public function destroy(Vehicule $vehicule): RedirectResponse
     {
+        $immatriculation = $vehicule->immatriculation;
+        $vehicule->update(['active_reparation_id' => null]);
         $vehicule->delete();
-        return redirect()->route('vehicules.index')->with('success', 'Véhicule supprimé.');
+
+        return redirect()
+            ->route('vehicules.index')
+            ->with('success', "Le véhicule {$immatriculation} a été retiré du parc.");
     }
 }

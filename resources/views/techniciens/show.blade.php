@@ -1,94 +1,93 @@
 @extends('layouts.app')
 
+@section('title', $technicien->nom_complet . ' — Dossier technicien')
+@section('meta_description', 'Historique des interventions du technicien ' . $technicien->nom_complet . '.')
+
 @section('content')
-<div class="min-h-screen bg-[#F8FAFC] -mt-8 pt-8 pb-12">
-    <div class="max-w-6xl mx-auto px-4">
-        
-        {{-- Header avec navigation --}}
-        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-6">
-            <div class="flex items-center gap-5">
-                <a href="{{ route('techniciens.index') }}" 
-                   class="w-12 h-12 bg-white shadow-sm border border-slate-100 rounded-2xl flex items-center justify-center text-slate-400 hover:text-blue-600 transition-all">
-                    <i class="fas fa-chevron-left text-xs"></i>
-                </a>
-                <div>
-                    <h1 class="text-3xl font-black text-slate-900 uppercase tracking-tight">
-                        {{ $technicien->prenom }} {{ $technicien->nom }}
-                    </h1>
-                    <span class="text-[10px] font-black text-blue-600 uppercase tracking-widest">{{ $technicien->specialite ?? 'Expert technique' }}</span>
-                </div>
+    <div class="container-page">
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+            <a href="{{ route('home') }}">Vue d’ensemble</a>
+            <span aria-hidden="true">/</span>
+            <a href="{{ route('techniciens.index') }}">Techniciens</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{{ $technicien->nom_complet }}</span>
+        </nav>
+
+        <header class="mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <h1 class="page-title">{{ $technicien->nom_complet }}</h1>
+                <p class="page-lede">{{ $technicien->specialite ?? 'Expert technique' }}</p>
             </div>
 
-            <div class="flex items-center gap-3">
-                <a href="{{ route('techniciens.edit', $technicien->id) }}" 
-                   class="px-6 py-3 bg-white border border-slate-200 text-amber-500 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-amber-50 transition-all shadow-sm">
-                    <i class="fas fa-pen mr-2"></i> Modifier le profil
-                </a>
-                
-                <form action="{{ route('techniciens.destroy', $technicien->id) }}" method="POST" onsubmit="return confirm('Supprimer ce collaborateur définitivement ?');">
+            <div class="flex flex-wrap gap-2 no-print">
+                <a href="{{ route('techniciens.edit', $technicien) }}" class="btn btn-primary">Modifier le profil</a>
+                <form action="{{ route('techniciens.destroy', $technicien) }}" method="POST"
+                    data-confirm="Supprimer définitivement {{ $technicien->nom_complet }} ?">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="px-6 py-3 bg-white border border-slate-200 text-red-500 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-red-50 transition-all shadow-sm">
-                        <i class="fas fa-trash mr-2"></i> Supprimer
-                    </button>
+                    <button type="submit" class="btn btn-danger">Supprimer</button>
                 </form>
             </div>
-        </div>
+        </header>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {{-- Carte Identité (Gauche) --}}
-            <div class="lg:col-span-1 space-y-6">
-                <div class="bg-white p-8 rounded-[2.5rem] shadow-xl shadow-slate-200/50 border border-slate-100 text-center">
-                    <div class="w-24 h-24 bg-slate-900 text-white rounded-[2rem] flex items-center justify-center mx-auto mb-6 text-3xl shadow-2xl font-black">
-                        {{ strtoupper(substr($technicien->prenom, 0, 1)) }}{{ strtoupper(substr($technicien->nom, 0, 1)) }}
-                    </div>
-                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Total Interventions</p>
-                    <div class="text-4xl font-black text-slate-900">
-                        {{ $technicien->reparations->count() }}
-                    </div>
-                </div>
+        <div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+            <section class="panel h-fit p-5" aria-labelledby="stats-titre">
+                <h2 id="stats-titre" class="label">Activité</h2>
+                <p class="hero-figure mt-3">{{ $technicien->reparations->count() }}</p>
+                <p class="mt-1 text-sm text-[color:var(--ink-soft)]">
+                    {{ $technicien->reparations->count() > 1 ? 'interventions enregistrées' : 'intervention enregistrée' }}
+                </p>
 
-                <div class="bg-blue-600 p-8 rounded-[2.5rem] text-white shadow-xl shadow-blue-200">
-                    <i class="fas fa-certificate text-2xl mb-4 opacity-50"></i>
-                    <h4 class="font-black uppercase tracking-widest text-[10px] mb-2 text-blue-200">Disponibilité</h4>
-                    <p class="text-sm font-bold italic text-blue-50">Technicien opérationnel affecté au garage principal.</p>
-                </div>
-            </div>
-
-            {{-- Liste des Interventions (Droite) --}}
-            <div class="lg:col-span-2">
-                <div class="bg-white p-10 rounded-[2.5rem] shadow-xl shadow-slate-200/50 border border-slate-100 min-h-full">
-                    <h3 class="text-xl font-black text-slate-900 uppercase tracking-tighter mb-10 flex items-center gap-3">
-                        <span class="w-8 h-1 bg-blue-600 rounded-full"></span>
-                        Historique de service
-                    </h3>
-                    
-                    <div class="space-y-6">
-                        @forelse($technicien->reparations->sortByDesc('date') as $reparation)
-                        <div class="flex items-center justify-between p-6 bg-slate-50 rounded-2xl border border-transparent hover:border-blue-100 hover:bg-white hover:shadow-lg transition-all group">
-                            <div class="flex flex-col">
-                                <span class="text-[10px] font-black text-blue-600 uppercase tracking-widest mb-1">
-                                    {{ is_string($reparation->date) ? date('d/m/Y', strtotime($reparation->date)) : $reparation->date->format('d/m/Y') }}
-                                </span>
-                                <span class="font-bold text-slate-900 group-hover:text-blue-600 transition-colors">{{ $reparation->objet_reparation }}</span>
-                                <span class="text-[10px] font-bold text-slate-400 mt-1 uppercase">
-                                    Véhicule : <span class="text-slate-600">{{ $reparation->vehicule->immatriculation ?? 'N/A' }}</span>
-                                </span>
-                            </div>
-                            <a href="{{ route('reparations.show', $reparation->id) }}" class="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-slate-300 group-hover:text-blue-500 shadow-sm transition-all border border-slate-100">
-                                <i class="fas fa-chevron-right text-xs"></i>
-                            </a>
-                        </div>
-                        @empty
-                        <div class="py-20 text-center">
-                            <i class="fas fa-clipboard-list text-4xl text-slate-100 mb-4"></i>
-                            <p class="text-slate-400 font-bold italic">Aucun dossier enregistré pour ce technicien.</p>
-                        </div>
-                        @endforelse
+                <dl class="mt-4 divide-y divide-[color:var(--rule)] text-sm">
+                    <div class="flex justify-between gap-3 py-2">
+                        <dt class="label">Prénom</dt>
+                        <dd class="text-right font-medium">{{ $technicien->prenom }}</dd>
                     </div>
-                </div>
-            </div>
+                    <div class="flex justify-between gap-3 py-2">
+                        <dt class="label">Nom</dt>
+                        <dd class="text-right font-medium">{{ $technicien->nom }}</dd>
+                    </div>
+                    <div class="flex justify-between gap-3 py-2">
+                        <dt class="label">Spécialité</dt>
+                        <dd class="text-right font-medium">{{ $technicien->specialite ?? 'Non renseignée' }}</dd>
+                    </div>
+                </dl>
+            </section>
+
+            <section class="panel p-5" aria-labelledby="service-titre">
+                <h2 id="service-titre" class="text-lg font-bold">Historique de service</h2>
+
+                @if ($technicien->reparations->isEmpty())
+                    <div class="empty-state mt-4">
+                        <p class="font-semibold">Aucune intervention pour ce technicien.</p>
+                        <p class="mt-1 text-sm text-[color:var(--ink-soft)]">Les interventions qui lui seront assignées apparaîtront ici.</p>
+                    </div>
+                @else
+                    <ol class="mt-4 space-y-4">
+                        @foreach ($technicien->reparations as $reparation)
+                            <li class="panel-sunk p-4">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <time datetime="{{ $reparation->date->toDateString() }}" class="plate text-sm font-medium">
+                                        {{ $reparation->date->translatedFormat('d F Y') }}
+                                    </time>
+                                    <span class="label">{{ $reparation->dureeFormatee() }}</span>
+                                </div>
+                                <h3 class="mt-2 font-semibold">
+                                    <a href="{{ route('reparations.show', $reparation) }}" class="hover:underline">{{ $reparation->objet_reparation }}</a>
+                                </h3>
+                                <p class="mt-1 text-sm text-[color:var(--ink-soft)]">
+                                    Véhicule :
+                                    @if ($reparation->vehicule)
+                                        <a href="{{ route('vehicules.show', $reparation->vehicule) }}" class="plate underline decoration-[color:var(--rule-strong)] underline-offset-2 hover:text-[color:var(--ink)]">{{ $reparation->vehicule->immatriculation }}</a>
+                                    @else
+                                        supprimé
+                                    @endif
+                                </p>
+                            </li>
+                        @endforeach
+                    </ol>
+                @endif
+            </section>
         </div>
     </div>
-</div>
 @endsection
