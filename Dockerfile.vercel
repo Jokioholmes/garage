@@ -31,4 +31,4 @@ ENV PORT=80 \
     SESSION_DRIVER=cookie \
     QUEUE_CONNECTION=sync
 USER www-data
-CMD ["sh", "-c", "php artisan migrate --force --no-interaction && exec frankenphp run --config /etc/frankenphp/Caddyfile"]
+CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]
