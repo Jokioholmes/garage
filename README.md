@@ -61,7 +61,7 @@ Dans le projet Vercel, configurez pour Production :
 - `APP_KEY` : clé Laravel stable, générée avec `php artisan key:generate --show` ;
 - `DATABASE_URL` : fournie par l’intégration Neon (préférez la connexion poolée) ;
 
-Ne lancez pas les migrations automatiquement à chaque démarrage du conteneur. Exécutez `php artisan migrate --force` une fois via un processus de release capable de joindre Neon, avant de promouvoir la nouvelle version. Vérifiez aussi la portée des variables Production/Preview et définissez l’URL publique réelle avec `APP_URL`.
+Le conteneur Vercel applique les migrations en attente au démarrage, avant de servir les requêtes. Un verrou consultatif PostgreSQL évite que plusieurs démarrages simultanés lancent les migrations en même temps. Vérifiez la portée des variables Production/Preview et définissez l’URL publique réelle avec `APP_URL`.
 
 Le système de fichiers d’un conteneur Vercel n’est pas un stockage durable. Les photos téléversées ne doivent pas être considérées comme persistantes tant qu’un stockage objet compatible n’est pas raccordé. Neon gratuit et Vercel Hobby peuvent mettre en veille ou limiter des ressources ; cette option convient à un petit usage avec ces contraintes, sans garantie de disponibilité ni sauvegardes automatiques.
 

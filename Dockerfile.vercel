@@ -31,4 +31,4 @@ ENV PORT=80 \
     SESSION_DRIVER=cookie \
     QUEUE_CONNECTION=sync
 USER www-data
-CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]
+CMD ["sh", "-c", "php /app/scripts/vercel-migrate.php && exec frankenphp run --config /etc/frankenphp/Caddyfile"]
