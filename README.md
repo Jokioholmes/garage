@@ -27,7 +27,7 @@ Pour le rechargement à chaud, lancez `npm run dev` dans un second terminal. Le 
 
 ## Déploiement Docker avec stockage durable
 
-Le dépôt inclut un `compose.yaml` avec PostgreSQL et des volumes nommés persistants pour la base et les photos. La production impose une authentification HTTP Basic et répond `503` si ses identifiants ne sont pas définis.
+Le dépôt inclut un `compose.yaml` avec PostgreSQL et des volumes nommés persistants pour la base et les photos.
 
 ```sh
 cp .env.production.example .env
@@ -40,7 +40,7 @@ openssl rand -base64 32
 openssl rand -hex 32
 ```
 
-Utilisez le premier résultat pour `APP_KEY` avec le préfixe `base64:`, le second pour `DB_PASSWORD` et générez un mot de passe distinct et robuste pour `GARAGE_ACCESS_PASSWORD`. Définissez également `GARAGE_ACCESS_USER`, `APP_URL` avec le domaine HTTPS réellement utilisé et `APP_PORT` selon le reverse proxy. Ne réutilisez pas les exemples ni une clé commise dans Git.
+Utilisez le premier résultat pour `APP_KEY` avec le préfixe `base64:`, le second pour `DB_PASSWORD`. Définissez également `APP_URL` avec le domaine HTTPS réellement utilisé et `APP_PORT` selon le reverse proxy. Ne réutilisez pas les exemples ni une clé commise dans Git.
 
 ```sh
 docker compose up --build -d
@@ -60,7 +60,6 @@ Dans le projet Vercel, configurez pour Production :
 
 - `APP_KEY` : clé Laravel stable, générée avec `php artisan key:generate --show` ;
 - `DATABASE_URL` : fournie par l’intégration Neon (préférez la connexion poolée) ;
-- `GARAGE_ACCESS_USER` et `GARAGE_ACCESS_PASSWORD` : identifiants robustes, requis par la protection HTTP Basic.
 
 Ne lancez pas les migrations automatiquement à chaque démarrage du conteneur. Exécutez `php artisan migrate --force` une fois via un processus de release capable de joindre Neon, avant de promouvoir la nouvelle version. Vérifiez aussi la portée des variables Production/Preview et définissez l’URL publique réelle avec `APP_URL`.
 
@@ -84,7 +83,7 @@ npm audit
 
 Les vues fournissent titres, descriptions, canonical, Open Graph, Twitter Cards, Schema.org, `/sitemap.xml` et `/robots.txt`. Les pages métier restent en `noindex` car le registre contient des informations opérationnelles.
 
-L’accès de production passe par HTTP Basic, avec identifiants injectés par l’environnement, sur une connexion TLS. Le projet n’inclut pas de gestion multi-comptes ni d’inscription publique.
+L’application est accessible sans authentification HTTP Basic. Elle ne comprend pas de gestion multi-comptes ni d’inscription publique.
 
 ## Projet
 
